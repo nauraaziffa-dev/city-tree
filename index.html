@@ -81,6 +81,44 @@
     </form>
   </dialog>
 
+  <dialog class="dialog dialog-kamera" id="dialog-kamera" aria-labelledby="judul-dialog-kamera" aria-describedby="deskripsi-dialog-kamera">
+    <div class="dialog-isi">
+      <div class="kamera-kepala">
+        <h2 id="judul-dialog-kamera">Ambil Foto</h2>
+        <button class="panel-tutup" type="button" id="tombol-tutup-kamera" aria-label="Tutup panel kamera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="teks-redup" id="deskripsi-dialog-kamera">Arahkan kamera ke kondisi pohon, lalu tekan Jepret.</p>
+
+      <div class="kamera-tampil" id="kamera-tampil">
+        <video id="kamera-video" playsinline muted autoplay aria-label="Pratinjau langsung dari kamera"></video>
+      </div>
+
+      <div class="kamera-hasil" id="kamera-hasil" hidden>
+        <img id="kamera-gambar" alt="Hasil jepretan foto laporan" width="640" height="420">
+      </div>
+
+      <p class="pesan-error" id="error-kamera" role="alert" hidden></p>
+
+      <div class="kamera-cadangan" id="kamera-cadangan" hidden>
+        <p class="bantuan" id="bantuan-kamera-cadangan">Kamera tidak dapat dipakai. Sebagai cadangan, gunakan kamera bawaan HP Anda.</p>
+        <label class="tombol tombol-sekunder tombol-blok" for="input-kamera-cadangan">Gunakan kamera bawaan HP</label>
+        <input class="sr-only" id="input-kamera-cadangan" type="file" accept="image/*" capture="environment" aria-label="Gunakan kamera bawaan HP" aria-describedby="bantuan-kamera-cadangan">
+      </div>
+
+      <div class="dialog-aksi kamera-aksi">
+        <button class="tombol tombol-utama" type="button" id="tombol-jepret">Jepret</button>
+        <button class="tombol tombol-sekunder" type="button" id="tombol-foto-ulang" hidden>Foto Ulang</button>
+        <button class="tombol tombol-utama" type="button" id="tombol-pakai-foto" hidden>Pakai Foto Ini</button>
+        <button class="tombol tombol-sekunder" type="button" id="tombol-coba-lagi-kamera" hidden>Coba lagi</button>
+        <button class="tombol tombol-sekunder" type="button" id="tombol-batal-kamera">Batal</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/data.js"></script>
