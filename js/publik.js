@@ -6,7 +6,10 @@
 
   const KODE_CONTOH = 'PH-YOG-042';
   const BATAS_FOTO = 5 * 1024 * 1024;
-  const SISI_MAKS_FOTO = 900;
+  const SISI_MAKS_FOTO = 1280;
+
+  // Panel kamera dipasang sekali; form laporan memanggilnya lewat objek ini.
+  let panelKamera = null;
 
   const IKON = Object.freeze({
     usia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3c0 4.8 4 6 4 9s-4 4.2-4 9M16 3c0 4.8-4 6-4 9s4 4.2 4 9"/></svg>',
@@ -66,6 +69,7 @@
     }
 
     pasangDialogScan();
+    pasangDialogKamera();
 
     const parameter = new URLSearchParams(window.location.search);
     const mentah = parameter.get('id');
@@ -385,17 +389,17 @@
             <div class="kotak-unggah" id="kotak-unggah">
               <span class="ikon-unggah" aria-hidden="true">${IKON.kamera}</span>
               <p class="unggah-judul">Tambahkan foto kondisi pohon</p>
-              <p class="bantuan">Ambil dari galeri atau kamera. Hanya gambar, maksimal 5 MB.</p>
-              <button class="tombol tombol-sekunder" type="button" id="tombol-pilih-foto" aria-describedby="bantuan-foto error-foto">Pilih Foto</button>
+              <p class="bantuan" id="bantuan-foto">Ambil foto langsung dari kamera. Hanya gambar, maksimal 5 MB.</p>
+              <button class="tombol tombol-sekunder" type="button" id="tombol-ambil-foto" aria-haspopup="dialog" aria-describedby="bantuan-foto privasi-foto error-foto">Ambil Foto</button>
+              <p class="bantuan privasi-foto" id="privasi-foto">Hindari memotret wajah orang dan pelat nomor kendaraan.</p>
             </div>
-            <input class="sr-only" type="file" id="input-foto" accept="image/*" tabindex="-1" aria-labelledby="label-foto" aria-describedby="bantuan-foto error-foto">
-            <p class="bantuan" id="bantuan-foto">Foto digunakan petugas untuk memeriksa kondisi pohon.</p>
+            <p class="bantuan" id="keterangan-foto">Foto digunakan petugas untuk memeriksa kondisi pohon.</p>
             <p class="pesan-error" id="error-foto" role="alert" hidden></p>
             <div class="pratinjau-foto" id="pratinjau" hidden>
               <img id="gambar-pratinjau" alt="Pratinjau foto laporan" width="640" height="420">
               <div class="aksi-foto">
-                <button class="tombol tombol-bahaya tombol-kecil" type="button" id="tombol-hapus-foto">Hapus Foto</button>
-                <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-ganti-foto">Ganti Foto</button>
+                <button class="tombol tombol-bahaya" type="button" id="tombol-hapus-foto">Hapus Foto</button>
+                <button class="tombol tombol-sekunder" type="button" id="tombol-ganti-foto" aria-haspopup="dialog">Ganti foto</button>
               </div>
             </div>
           </div>
@@ -417,8 +421,7 @@
     const errorDeskripsi = document.getElementById('error-deskripsi');
     const errorFoto = document.getElementById('error-foto');
     const errorUmum = document.getElementById('error-umum');
-    const inputFoto = document.getElementById('input-foto');
-    const tombolPilihFoto = document.getElementById('tombol-pilih-foto');
+    const tombolAmbilFoto = document.getElementById('tombol-ambil-foto');
     const tombolGantiFoto = document.getElementById('tombol-ganti-foto');
     const tombolHapusFoto = document.getElementById('tombol-hapus-foto');
     const tombolKirim = document.getElementById('tombol-kirim');
@@ -427,7 +430,6 @@
     const gambarPratinjau = document.getElementById('gambar-pratinjau');
 
     let fotoData = null;
-    let fotoSedangDiproses = false;
     let sedangMengirim = false;
 
     function tampilkanPesan(elemen, pesan) {
@@ -461,8 +463,23 @@
       gambarPratinjau.removeAttribute('src');
       pratinjau.hidden = true;
       kotakUnggah.hidden = false;
-      inputFoto.value = '';
       sembunyikanPesan(errorFoto);
+    }
+
+    function bukaPanelKamera(pemicu) {
+      if (!panelKamera || typeof panelKamera.buka !== 'function') {
+        tampilkanPesan(errorFoto, 'Kamera tidak tersedia di browser ini.');
+        return;
+      }
+      sembunyikanPesan(errorFoto);
+      panelKamera.buka(pemicu, (dataFoto) => {
+        fotoData = dataFoto;
+        gambarPratinjau.src = dataFoto;
+        pratinjau.hidden = false;
+        kotakUnggah.hidden = true;
+        sembunyikanPesan(errorFoto);
+        return tombolGantiFoto;
+      });
     }
 
     areaDeskripsi.addEventListener('input', () => {
@@ -472,52 +489,11 @@
     });
     perbaruiPenghitung();
 
-    tombolPilihFoto.addEventListener('click', () => inputFoto.click());
-    tombolGantiFoto.addEventListener('click', () => inputFoto.click());
+    tombolAmbilFoto.addEventListener('click', () => bukaPanelKamera(tombolAmbilFoto));
+    tombolGantiFoto.addEventListener('click', () => bukaPanelKamera(tombolGantiFoto));
     tombolHapusFoto.addEventListener('click', () => {
       bersihkanFoto();
-      tombolPilihFoto.focus();
-    });
-
-    inputFoto.addEventListener('change', async () => {
-      const berkas = inputFoto.files && inputFoto.files[0];
-      if (!berkas) return;
-
-      sembunyikanPesan(errorFoto);
-
-      if (!berkas.type || !berkas.type.startsWith('image/')) {
-        tampilkanPesan(errorFoto, 'Berkas harus berupa gambar (JPG, PNG, atau WebP).');
-        inputFoto.value = '';
-        tombolPilihFoto.focus();
-        return;
-      }
-      if (berkas.size > BATAS_FOTO) {
-        tampilkanPesan(errorFoto, 'Ukuran foto maksimal 5 MB.');
-        inputFoto.value = '';
-        tombolPilihFoto.focus();
-        return;
-      }
-
-      fotoSedangDiproses = true;
-      tombolPilihFoto.disabled = true;
-      tombolPilihFoto.textContent = 'Memproses foto...';
-
-      try {
-        fotoData = await kompresFoto(berkas);
-        gambarPratinjau.src = fotoData;
-        pratinjau.hidden = false;
-        kotakUnggah.hidden = true;
-        sembunyikanPesan(errorFoto);
-      } catch (kesalahan) {
-        tampilkanPesan(errorFoto, kesalahan && kesalahan.message
-          ? kesalahan.message
-          : 'Foto tidak dapat diproses. Coba gambar lain.');
-      } finally {
-        fotoSedangDiproses = false;
-        tombolPilihFoto.disabled = false;
-        tombolPilihFoto.textContent = 'Pilih Foto';
-        inputFoto.value = '';
-      }
+      tombolAmbilFoto.focus();
     });
 
     form.addEventListener('submit', async (peristiwa) => {
@@ -540,12 +516,9 @@
         fokusKe = areaDeskripsi;
       }
 
-      if (fotoSedangDiproses) {
-        tampilkanPesan(errorFoto, 'Foto masih diproses. Tunggu sebentar lalu kirim lagi.');
-        if (!fokusKe) fokusKe = tombolPilihFoto;
-      } else if (!fotoData) {
-        tampilkanPesan(errorFoto, 'Foto kondisi pohon wajib diunggah.');
-        if (!fokusKe) fokusKe = tombolPilihFoto;
+      if (!fotoData) {
+        tampilkanPesan(errorFoto, 'Foto kondisi pohon wajib diambil dari kamera.');
+        if (!fokusKe) fokusKe = tombolAmbilFoto;
       }
 
       if (fokusKe) {
@@ -580,37 +553,50 @@
   function tampilkanLayarSukses(form, hasil) {
     const bagian = form.closest('section') || form.parentElement;
     if (!bagian) return;
-    const kode = String(hasil.kode || '').toUpperCase();
-    const sandi = String(hasil.sandi || '').toUpperCase();
-    const tautanCek = 'cek.html?kode=' + encodeURIComponent(kode);
+    const kodeLengkap = String(hasil.kodeLengkap || '').toUpperCase();
 
-    // Kode dan sandi hanya berada di layar ini; tidak disimpan atau dimasukkan URL.
+    // URL LENGKAP memakai # sehingga kode tidak ikut terkirim ke server.
+    const tautanCek = new URL('cek.html#kode=' + kodeLengkap, location.href).href;
+    const bisaBagikan = typeof navigator.share === 'function';
+
+    // Kode lengkap hanya berada di layar ini; tidak disimpan atau dikirim ke server.
     bagian.innerHTML = `
       <h2 id="judul-lapor">Laporan Berhasil Dikirim</h2>
       <div class="lapor-sukses" id="layar-sukses" role="status" tabindex="-1">
         <p class="pesan pesan-sukses">Laporan Anda berhasil dikirim dan akan diverifikasi petugas DLH.</p>
         <div class="lapor-kode">
-          <p class="lapor-kode-label">ID Laporan</p>
-          <p class="lapor-kode-nilai" id="kode-laporan">${esc(kode)}</p>
-          <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-salin-kode">Salin</button>
+          <p class="lapor-kode-label">Kode Laporan</p>
+          <p class="lapor-kode-nilai lapor-kode-lengkap" id="kode-laporan">${esc(kodeLengkap)}</p>
+          <div class="lapor-kode-aksi">
+            <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-salin-kode">Salin kode</button>
+            <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-salin-tautan">Salin tautan</button>
+            ${bisaBagikan ? '<button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-bagikan">Bagikan</button>' : ''}
+          </div>
         </div>
-        <div class="lapor-kode">
-          <p class="lapor-kode-label">Sandi Laporan</p>
-          <p class="lapor-kode-nilai lapor-kode-sandi" id="sandi-laporan">${esc(sandi)}</p>
-          <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-salin-sandi">Salin</button>
-        </div>
-        <p class="peringatan-sandi">Simpan sekarang. Sandi hanya tampil sekali dan tidak bisa dipulihkan.</p>
-        <button class="tombol tombol-utama tombol-blok" type="button" id="tombol-salin-tautan">Salin tautan cek</button>
-        <p class="bantuan teks-tengah">Tautan berisi ID Laporan saja. Sandi tetap diketik di halaman Cek Laporan.</p>
+        <p class="peringatan-sandi">Simpan kode ini. Siapa pun yang memegang kode bisa melihat status laporan, dan kode tidak bisa dipulihkan.</p>
       </div>
     `;
 
     const layar = document.getElementById('layar-sukses');
     if (layar) layar.focus();
 
-    pasangTombolSalin('tombol-salin-kode', kode);
-    pasangTombolSalin('tombol-salin-sandi', sandi);
+    pasangTombolSalin('tombol-salin-kode', kodeLengkap);
     pasangTombolSalin('tombol-salin-tautan', tautanCek);
+
+    const tombolBagikan = document.getElementById('tombol-bagikan');
+    if (tombolBagikan && bisaBagikan) {
+      tombolBagikan.addEventListener('click', async () => {
+        try {
+          await navigator.share({
+            title: 'Cek Laporan Pohon',
+            text: 'Gunakan kode laporan ini untuk mengecek progres laporan Anda: ' + kodeLengkap,
+            url: tautanCek
+          });
+        } catch (kesalahan) {
+          // Pembatalan bagikan bukan kesalahan bagi pengguna.
+        }
+      });
+    }
   }
 
   function pasangTombolSalin(idTombol, teks) {
@@ -657,43 +643,312 @@
     return berhasil;
   }
 
-  function kompresFoto(berkas) {
+  // Menerima File/Blob (cadangan HP) maupun canvas hasil jepretan kamera.
+  function kompresFoto(sumber) {
     return new Promise((resolve, reject) => {
+      function proses(gambar, lebarAsli, tinggiAsli) {
+        try {
+          if (!lebarAsli || !tinggiAsli || !Number.isFinite(lebarAsli) || !Number.isFinite(tinggiAsli)) {
+            reject(new Error('Ukuran gambar tidak valid. Coba gambar lain.'));
+            return;
+          }
+          const sisiTerpanjang = Math.max(lebarAsli, tinggiAsli);
+          const skala = Math.min(1, SISI_MAKS_FOTO / sisiTerpanjang);
+          const lebar = Math.max(1, Math.round(lebarAsli * skala));
+          const tinggi = Math.max(1, Math.round(tinggiAsli * skala));
+          const kanvas = document.createElement('canvas');
+          kanvas.width = lebar;
+          kanvas.height = tinggi;
+          const konteks = kanvas.getContext('2d');
+          if (!konteks) {
+            reject(new Error('Browser tidak dapat memproses foto.'));
+            return;
+          }
+          konteks.fillStyle = '#FFFFFF';
+          konteks.fillRect(0, 0, lebar, tinggi);
+          konteks.drawImage(gambar, 0, 0, lebar, tinggi);
+          resolve(kanvas.toDataURL('image/jpeg', 0.7));
+        } catch (kesalahan) {
+          reject(new Error('Foto tidak dapat diproses. Coba gambar lain.'));
+        }
+      }
+
+      if (typeof HTMLCanvasElement !== 'undefined' && sumber instanceof HTMLCanvasElement) {
+        proses(sumber, sumber.width, sumber.height);
+        return;
+      }
+
       const pembaca = new FileReader();
       pembaca.onerror = () => reject(new Error('Foto tidak dapat dibaca. Coba gambar lain.'));
       pembaca.onload = () => {
         const gambar = new Image();
         gambar.onerror = () => reject(new Error('Foto tidak dapat dibaca. Coba gambar lain.'));
-        gambar.onload = () => {
-          try {
-            const sisiTerpanjang = Math.max(gambar.naturalWidth, gambar.naturalHeight);
-            if (!sisiTerpanjang) {
-              reject(new Error('Ukuran gambar tidak valid. Coba gambar lain.'));
-              return;
-            }
-            const skala = Math.min(1, SISI_MAKS_FOTO / sisiTerpanjang);
-            const lebar = Math.max(1, Math.round(gambar.naturalWidth * skala));
-            const tinggi = Math.max(1, Math.round(gambar.naturalHeight * skala));
-            const kanvas = document.createElement('canvas');
-            kanvas.width = lebar;
-            kanvas.height = tinggi;
-            const konteks = kanvas.getContext('2d');
-            if (!konteks) {
-              reject(new Error('Browser tidak dapat memproses foto.'));
-              return;
-            }
-            konteks.fillStyle = '#FFFFFF';
-            konteks.fillRect(0, 0, lebar, tinggi);
-            konteks.drawImage(gambar, 0, 0, lebar, tinggi);
-            resolve(kanvas.toDataURL('image/jpeg', 0.8));
-          } catch (kesalahan) {
-            reject(new Error('Foto tidak dapat diproses. Coba gambar lain.'));
-          }
-        };
+        gambar.onload = () => proses(gambar, gambar.naturalWidth, gambar.naturalHeight);
         gambar.src = String(pembaca.result);
       };
-      pembaca.readAsDataURL(berkas);
+      pembaca.readAsDataURL(sumber);
     });
+  }
+
+  function pasangDialogKamera() {
+    const dialog = document.getElementById('dialog-kamera');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+
+    const video = document.getElementById('kamera-video');
+    const tampil = document.getElementById('kamera-tampil');
+    const hasil = document.getElementById('kamera-hasil');
+    const gambarHasil = document.getElementById('kamera-gambar');
+    const errorKamera = document.getElementById('error-kamera');
+    const cadangan = document.getElementById('kamera-cadangan');
+    const inputCadangan = document.getElementById('input-kamera-cadangan');
+    const tombolJepret = document.getElementById('tombol-jepret');
+    const tombolFotoUlang = document.getElementById('tombol-foto-ulang');
+    const tombolPakaiFoto = document.getElementById('tombol-pakai-foto');
+    const tombolCobaLagi = document.getElementById('tombol-coba-lagi-kamera');
+    const tombolBatal = document.getElementById('tombol-batal-kamera');
+    const tombolTutup = document.getElementById('tombol-tutup-kamera');
+
+    if (!video || !tampil || !hasil || !gambarHasil || !errorKamera || !cadangan ||
+        !inputCadangan || !tombolJepret || !tombolFotoUlang || !tombolPakaiFoto ||
+        !tombolCobaLagi || !tombolBatal || !tombolTutup) return;
+
+    let aliran = null;
+    let dataHasil = null;
+    let pemicu = null;
+    let saatPakai = null;
+    let sedangMemproses = false;
+    let permintaanKamera = 0;
+
+    function hentikanKamera() {
+      if (aliran) {
+        aliran.getTracks().forEach((track) => track.stop());
+        aliran = null;
+      }
+      video.pause();
+      video.srcObject = null;
+    }
+
+    function batalkanKamera() {
+      permintaanKamera += 1;
+      hentikanKamera();
+    }
+
+    function sembunyikanError() {
+      errorKamera.textContent = '';
+      errorKamera.hidden = true;
+      cadangan.hidden = true;
+      tombolCobaLagi.hidden = true;
+    }
+
+    function pesanErrorKamera(kesalahan) {
+      const nama = kesalahan && kesalahan.name ? String(kesalahan.name) : '';
+      if (nama === 'NotAllowedError' || nama === 'PermissionDeniedError' || nama === 'SecurityError') {
+        return 'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan browser, lalu coba lagi.';
+      }
+      if (nama === 'NotFoundError' || nama === 'DevicesNotFoundError' || nama === 'OverconstrainedError') {
+        return 'Kamera tidak ditemukan di perangkat ini.';
+      }
+      if (nama === 'NotSupportedError' || !window.isSecureContext) {
+        return 'Kamera tidak didukung di browser ini. Buka halaman melalui HTTPS.';
+      }
+      return 'Kamera tidak dapat dibuka. Coba lagi.';
+    }
+
+    function tampilkanError(pesan) {
+      batalkanKamera();
+      errorKamera.textContent = pesan;
+      errorKamera.hidden = false;
+      cadangan.hidden = false;
+      tampil.hidden = true;
+      hasil.hidden = true;
+      tombolJepret.hidden = true;
+      tombolFotoUlang.hidden = true;
+      tombolPakaiFoto.hidden = true;
+      tombolCobaLagi.hidden = false;
+    }
+
+    function kembalikanFokus(target) {
+      const tujuan = target || pemicu;
+      pemicu = null;
+      saatPakai = null;
+      dataHasil = null;
+      if (tujuan && document.contains(tujuan) && !tujuan.hidden) tujuan.focus();
+    }
+
+    function tutup() {
+      batalkanKamera();
+      if (dialog.open) dialog.close();
+      else kembalikanFokus();
+    }
+
+    async function mulaiKamera() {
+      const token = ++permintaanKamera;
+      hentikanKamera();
+      dataHasil = null;
+      gambarHasil.removeAttribute('src');
+      hasil.hidden = true;
+      cadangan.hidden = true;
+      tampil.hidden = false;
+      tombolJepret.hidden = false;
+      tombolFotoUlang.hidden = true;
+      tombolPakaiFoto.hidden = true;
+      sembunyikanError();
+      inputCadangan.value = '';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        tampilkanError('Kamera tidak didukung di browser ini. Buka halaman melalui HTTPS.');
+        return;
+      }
+
+      try {
+        const aliranBaru = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        if (token !== permintaanKamera || !dialog.open) {
+          aliranBaru.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        aliran = aliranBaru;
+        video.srcObject = aliran;
+        try {
+          await video.play();
+        } catch (kesalahan) {
+          // Browser yang mematuhi atribut muted/autoplay tetap bisa memutar pratinjau.
+        }
+      } catch (kesalahan) {
+        if (token !== permintaanKamera || !dialog.open) return;
+        tampilkanError(pesanErrorKamera(kesalahan));
+      }
+    }
+
+    function tampilkanHasil() {
+      gambarHasil.src = dataHasil;
+      hasil.hidden = false;
+      tampil.hidden = true;
+      sembunyikanError();
+      tombolJepret.hidden = true;
+      tombolFotoUlang.hidden = false;
+      tombolPakaiFoto.hidden = false;
+      tombolPakaiFoto.focus();
+    }
+
+    async function jepret() {
+      if (sedangMemproses) return;
+      if (!aliran || !video.videoWidth || !video.videoHeight) {
+        tampilkanError('Pratinjau kamera belum siap. Coba lagi.');
+        return;
+      }
+
+      sedangMemproses = true;
+      tombolJepret.disabled = true;
+      try {
+        const kanvas = document.createElement('canvas');
+        kanvas.width = video.videoWidth;
+        kanvas.height = video.videoHeight;
+        const konteks = kanvas.getContext('2d');
+        if (!konteks) throw new Error('Browser tidak dapat memproses foto.');
+        konteks.drawImage(video, 0, 0, kanvas.width, kanvas.height);
+        dataHasil = await kompresFoto(kanvas);
+        tampilkanHasil();
+      } catch (kesalahan) {
+        tampilkanError(kesalahan && kesalahan.message
+          ? kesalahan.message
+          : 'Foto tidak dapat diproses. Coba lagi.');
+      } finally {
+        sedangMemproses = false;
+        tombolJepret.disabled = false;
+      }
+    }
+
+    function pakaiFoto() {
+      if (!dataHasil) return;
+      const data = dataHasil;
+      const callback = saatPakai;
+      const pemicuAwal = pemicu;
+      pemicu = null;
+      saatPakai = null;
+      dataHasil = null;
+      batalkanKamera();
+      if (dialog.open) dialog.close();
+
+      let target = null;
+      if (typeof callback === 'function') target = callback(data);
+      if (!target || !document.contains(target) || target.hidden) target = pemicuAwal;
+      if (target && document.contains(target) && !target.hidden) target.focus();
+    }
+
+    tombolJepret.addEventListener('click', jepret);
+    tombolFotoUlang.addEventListener('click', () => {
+      mulaiKamera();
+      tombolJepret.focus();
+    });
+    tombolPakaiFoto.addEventListener('click', pakaiFoto);
+    tombolCobaLagi.addEventListener('click', mulaiKamera);
+    tombolBatal.addEventListener('click', tutup);
+    tombolTutup.addEventListener('click', tutup);
+    dialog.addEventListener('cancel', batalkanKamera);
+
+    dialog.addEventListener('close', () => {
+      batalkanKamera();
+      dataHasil = null;
+      gambarHasil.removeAttribute('src');
+      inputCadangan.value = '';
+      kembalikanFokus();
+    });
+
+    inputCadangan.addEventListener('change', async () => {
+      const berkas = inputCadangan.files && inputCadangan.files[0];
+      if (!berkas) return;
+      if (!berkas.type || !berkas.type.startsWith('image/')) {
+        tampilkanError('Berkas harus berupa gambar (JPG, PNG, atau WebP).');
+        return;
+      }
+      if (berkas.size > BATAS_FOTO) {
+        tampilkanError('Ukuran foto maksimal 5 MB.');
+        return;
+      }
+
+      sedangMemproses = true;
+      try {
+        dataHasil = await kompresFoto(berkas);
+        tampilkanHasil();
+      } catch (kesalahan) {
+        tampilkanError(kesalahan && kesalahan.message
+          ? kesalahan.message
+          : 'Foto tidak dapat diproses. Coba lagi.');
+      } finally {
+        sedangMemproses = false;
+        inputCadangan.value = '';
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && dialog.open) tutup();
+    });
+    window.addEventListener('pagehide', () => {
+      batalkanKamera();
+      if (dialog.open) dialog.close();
+    });
+
+    panelKamera = {
+      buka(pemicuBaru, callback) {
+        pemicu = pemicuBaru || null;
+        saatPakai = typeof callback === 'function' ? callback : null;
+        dataHasil = null;
+        gambarHasil.removeAttribute('src');
+        hasil.hidden = true;
+        tampil.hidden = false;
+        tombolJepret.hidden = false;
+        tombolFotoUlang.hidden = true;
+        tombolPakaiFoto.hidden = true;
+        sembunyikanError();
+        inputCadangan.value = '';
+        if (!dialog.open) dialog.showModal();
+        mulaiKamera();
+        tombolTutup.focus();
+      }
+    };
   }
 
   function pasangDialogScan() {

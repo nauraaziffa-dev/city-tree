@@ -42,17 +42,22 @@
     `;
   }
 
+  function normalisasiKodeLaporan(nilai) {
+    const mentah = String(nilai === null || nilai === undefined ? '' : nilai)
+      .trim().toUpperCase().replace(/\s+/g, '');
+    const inti = mentah.replace(/-/g, '');
+    if (!/^LP[A-Z0-9]{12}$/.test(inti)) return mentah.replace(/-/g, '');
+    return 'LP-' + inti.slice(2, 8) + '-' + inti.slice(8, 14);
+  }
+
   function mulai() {
     const form = document.getElementById('form-cek');
     const wadahHasil = document.getElementById('hasil-cek');
     if (!form || !wadahHasil) return;
 
     const inputKode = document.getElementById('kode-laporan');
-    const inputSandi = document.getElementById('sandi-laporan');
-    const tombolLihat = document.getElementById('tombol-lihat-sandi');
     const tombolCek = document.getElementById('tombol-cek');
     const errorKode = document.getElementById('error-kode');
-    const errorSandi = document.getElementById('error-sandi');
     const errorUmum = document.getElementById('error-umum');
 
     if (!window.SIPohon || typeof window.SIPohon.cekLaporanServer !== 'function') {
@@ -82,20 +87,9 @@
       });
     }
 
-    const ikonMata = tombolLihat.querySelector('.ikon-mata-terbuka');
-    const ikonMataCoret = tombolLihat.querySelector('.ikon-mata-coret');
-
-    function aturTampilanSandi(tampil) {
-      inputSandi.type = tampil ? 'text' : 'password';
-      if (ikonMata) ikonMata.toggleAttribute('hidden', tampil);
-      if (ikonMataCoret) ikonMataCoret.toggleAttribute('hidden', !tampil);
-      tombolLihat.setAttribute('aria-pressed', String(tampil));
-      tombolLihat.setAttribute('aria-label', tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi');
-    }
-
     function tampilkanHasil(hasil) {
       const rincian = [
-        ['ID Laporan', '<strong>' + esc(hasil.kode) + '</strong>'],
+        ['Kode Laporan', '<strong>' + esc(hasil.kode) + '</strong>'],
         ['Kode pohon', hasil.pohonId
           ? '<a href="index.html?id=' + encodeURIComponent(hasil.pohonId) + '">' + esc(hasil.pohonId) + '</a>'
           : '-'],
@@ -149,52 +143,28 @@
           wadahHasil.innerHTML = '';
           form.hidden = false;
           form.reset();
-          aturTampilanSandi(false);
-          sembunyikanPesan(errorKode, errorSandi, errorUmum);
+          sembunyikanPesan(errorKode, errorUmum);
           inputKode.focus();
         });
       }
     }
 
-    // ID dari tautan "Salin tautan cek"; sandi tetap harus diketik manual.
-    const parameter = new URLSearchParams(window.location.search);
-    const kodeAwal = String(parameter.get('kode') || '').trim().toUpperCase();
-    if (kodeAwal) {
-      inputKode.value = kodeAwal;
-      inputSandi.focus();
-    }
-
-    tombolLihat.addEventListener('click', () => {
-      aturTampilanSandi(inputSandi.type === 'password');
-      inputSandi.focus();
-    });
-
     inputKode.addEventListener('input', () => {
+      const posisi = inputKode.selectionStart;
+      inputKode.value = inputKode.value.toUpperCase();
+      if (posisi !== null) inputKode.setSelectionRange(posisi, posisi);
       sembunyikanPesan(errorKode, errorUmum);
-    });
-    inputSandi.addEventListener('input', () => {
-      sembunyikanPesan(errorSandi, errorUmum);
     });
 
     form.addEventListener('submit', async (peristiwa) => {
       peristiwa.preventDefault();
       if (sedangMengecek) return;
 
-      sembunyikanPesan(errorKode, errorSandi, errorUmum);
-      const kode = inputKode.value.trim().toUpperCase();
-      const sandi = inputSandi.value.trim();
-      let fokusKe = null;
-
+      sembunyikanPesan(errorKode, errorUmum);
+      const kode = normalisasiKodeLaporan(inputKode.value);
       if (!kode) {
-        tampilkanPesan(errorKode, 'ID Laporan wajib diisi.');
-        fokusKe = inputKode;
-      }
-      if (!sandi) {
-        tampilkanPesan(errorSandi, 'Sandi wajib diisi.');
-        if (!fokusKe) fokusKe = inputSandi;
-      }
-      if (fokusKe) {
-        fokusKe.focus();
+        tampilkanPesan(errorKode, 'Kode Laporan wajib diisi.');
+        inputKode.focus();
         return;
       }
 
@@ -203,7 +173,7 @@
       tombolCek.textContent = 'Mengecek...';
 
       try {
-        const hasil = await window.SIPohon.cekLaporanServer(kode, sandi);
+        const hasil = await window.SIPohon.cekLaporanServer(kode);
         tampilkanHasil(hasil);
       } catch (kesalahan) {
         tampilkanPesan(
@@ -211,14 +181,21 @@
           (kesalahan && (kesalahan.pesan || kesalahan.message)) || 'Laporan belum bisa dicek. Coba lagi.'
         );
       } finally {
-        // Sandi tidak disimpan: dihapus dari kolom setelah dicek, sukses atau gagal.
-        inputSandi.value = '';
-        aturTampilanSandi(false);
         sedangMengecek = false;
         tombolCek.disabled = false;
         tombolCek.textContent = 'Cek Laporan';
       }
     });
+
+    // Tautan memakai #kode=... sehingga kode tidak ikut dikirim ke server.
+    const hash = String(window.location.hash || '');
+    if (hash.indexOf('#kode=') === 0) {
+      const kodeAwal = normalisasiKodeLaporan(decodeURIComponent(hash.slice(6)));
+      if (kodeAwal) {
+        inputKode.value = kodeAwal;
+        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
   }
 
   if (document.readyState === 'loading') {

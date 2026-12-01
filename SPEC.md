@@ -27,7 +27,7 @@ Teknologi: HTML + CSS + JavaScript murni (tanpa framework). Backend: Supabase (d
 - `SPEC.md`, `README.md`, `supabase-skema.sql`
 
 [BARU]
-- `cek.html` : cek progres laporan (ID Laporan + sandi)
+- `cek.html` : cek progres laporan (Kode Laporan tunggal)
 - `login.html` : login petugas untuk dashboard
 - `js/supabase-config.js` : URL proyek dan **publishable key** Supabase
 - `supabase-pembaruan-1.sql`
@@ -46,7 +46,7 @@ Nama `taman.html` sengaja tidak diganti. Di tampilan, istilahnya "Kawasan", buka
   - Hanya **publishable key** Supabase yang boleh ada di kode dan GitHub.
   - **Secret key, `service_role`, dan password database tidak boleh** muncul di kode, GitHub, chat, atau prompt OpenCode.
   - Pendaftaran bebas Supabase Auth dimatikan. Akun petugas dibuat manual satu per satu. Semua akun yang bisa login dianggap petugas.
-  - Jangan menulis kode yang menampilkan atau menyimpan sandi laporan. Sandi hanya ditampilkan sekali dari hasil `buat_laporan`.
+  - Jangan menulis kode yang menampilkan atau menyimpan kode laporan secara permanen. Kode lengkap hanya ditampilkan sekali dari hasil `buat_laporan`.
 
 ## 3. Data
 
@@ -55,14 +55,14 @@ Nama `taman.html` sengaja tidak diganti. Di tampilan, istilahnya "Kawasan", buka
 - `jenis_pohon`: info per jenis (nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, `bentuk_tajuk`: bulat | kerucut | melebar | payung).
 - `pohon`: id `PH-YOG-nnn`, jenis_id, kawasan, lokasi_tipe (`taman` | `jalan`), lat, lng, usia, resapan_tingkat, resapan_liter, jadwal_pangkas, kesehatan (0-100), status (`aman` | `perhatian` | `kritis` | `dikerjakan`).
 - `riwayat_pohon` (publik): tanggal, keterangan, oleh, `jenis_pekerjaan`, `sumber` (`laporan` | `manual`), `laporan_id`.
-- `laporan` (hanya petugas yang bisa membaca langsung): kode, sandi_hash, pohon_id, deskripsi (10-500), foto_path, tahap (1-5), sub_tahap, tim, catatan_pelapor, perkiraan_selesai, `status` (`aktif` | `duplikat` | `tidak_valid`), `alasan_status`, `laporan_utama_id`, `catatan_hasil`.
+- `laporan` (hanya petugas yang bisa membaca langsung): kode, kode_lengkap, pohon_id, deskripsi (10-500), foto_path, tahap (1-5), sub_tahap, tim, catatan_pelapor, perkiraan_selesai, `status` (`aktif` | `duplikat` | `tidak_valid`), `alasan_status`, `laporan_utama_id`, `catatan_hasil`. Kode lengkap berbentuk `LP-XXXXXX-XXXXXX` dan menjadi satu-satunya kunci akses publik.
 - `riwayat_laporan`: jejak tahap tiap laporan.
 
 ### 3.2 Fungsi database yang dipanggil dari halaman publik [BARU]
 
 Dipanggil lewat `supabase.rpc(...)`. Warga tidak pernah membaca tabel `laporan` langsung.
-- `buat_laporan(p_pohon_id, p_deskripsi, p_foto_path)` mengembalikan `{kode, sandi}` (sekali saja).
-- `cek_laporan(p_kode, p_sandi)` mengembalikan `{ok, ...}`; gagal berisi `alasan`: `salah` | `terkunci` (5 kali salah = kunci 15 menit).
+- `buat_laporan(p_pohon_id, p_deskripsi, p_foto_path)` mengembalikan `{kode_lengkap}` (sekali saja), contoh `LP-K7M2QR-9XRTBM`.
+- `cek_laporan_kode(p_kode_lengkap)` mengembalikan `{ok, ...}`; gagal berisi `alasan`: `salah` | `terkunci` (5 kali salah = kunci 15 menit).
 - `progres_pohon(p_pohon_id)` mengembalikan tahap berjalan atau `null`.
 - `status_form_lapor(p_pohon_id)` mengembalikan `{terbuka, alasan, menunggu}`; `alasan`: `null` | `sedang_ditangani` | `penuh`.
 
@@ -110,7 +110,7 @@ Isi, dari atas:
    - Foto **harus diambil langsung dari kamera**, bukan galeri, lewat `getUserMedia` (kamera belakang lebih dulu), dengan tombol Jepret, Foto Ulang, dan Pakai Foto Ini. Foto diperkecil (lebar maks 1280 px, JPEG kualitas 0,7; batas server 1 MB). Cadangan bila kamera tidak tersedia: `<input type="file" accept="image/*" capture="environment">` dengan pesan yang jelas. Kamera hanya bisa di `localhost` atau HTTPS.
    - **[BARU] Peringatan privasi** di dekat tombol foto: hindari memotret wajah orang dan pelat nomor kendaraan.
    - Urutan kirim [BARU]: unggah foto ke bucket `foto-laporan` lalu panggil `buat_laporan` dengan path fotonya.
-   - Layar sukses: tampilkan **ID Laporan dan sandi sekali saja**, dengan peringatan "Simpan sekarang, sandi tidak bisa dipulihkan", tombol Salin, dan tombol **Salin tautan cek** (berisi ID, tanpa sandi).
+   - Layar sukses: tampilkan **satu Kode Laporan lengkap sekali saja** (monospace, dikelompokkan jelas), dengan peringatan "Simpan kode ini. Siapa pun yang memegang kode bisa melihat status laporan, dan kode tidak bisa dipulihkan.", tombol **Salin kode**, **Salin tautan**, dan **Bagikan** (hanya bila `navigator.share` didukung). Tautan dibuat dengan `new URL("cek.html#kode=" + kode_lengkap, location.href).href` (tautan LENGKAP, memakai `#`, bukan `?`).
    - Validasi: pesan error di bawah kolom bermasalah.
 8. Footer: "Dinas Lingkungan Hidup Kota Yogyakarta - Smart Environment Initiative".
 9. Tombol "Simulasi Scan QR": hanya alat demo, **dihapus di versi final** setelah QR asli ada.
@@ -119,10 +119,10 @@ Isi, dari atas:
 
 ## 6. Halaman Cek Laporan (cek.html) [BARU]
 
-- Form ID Laporan (format `LP-XXXXXX`) dan sandi 8 karakter. ID bisa terisi dari tautan (`cek.html?kode=LP-XXXXXX`), sandi tetap diketik. Sandi tidak peduli huruf besar/kecil.
+- Form **Kode Laporan** tunggal (placeholder `LP-XXXXXX-XXXXXX`). Huruf diubah otomatis ke kapital; tanda hubung dan spasi boleh ada atau tidak. Bila alamat memuat `#kode=...` (dari tombol Salin tautan/Bagikan), kolom diisi dan pengecekan langsung dijalankan. Kode tidak disimpan di `localStorage` dan tidak ditulis ke console.
 - Hasil: deskripsi laporan sendiri, penanda progres 5 bulatan, perkiraan selesai, catatan petugas, riwayat tahap bertanggal. Jika `tidak_valid`: tampilkan alasan. Jika `digabung`: tampilkan keterangan "Laporan Anda digabung dengan laporan lain di pohon yang sama" dan ikuti progres laporan utama.
-- Pesan `salah`: "ID atau sandi tidak cocok". Pesan `terkunci`: "Terlalu banyak percobaan, coba lagi 15 menit lagi".
-- Sandi yang hilang tidak bisa dipulihkan (konsekuensi laporan anonim). Jelaskan ini dengan ramah.
+- Pesan `salah`: "ID atau sandi tidak cocok" (pesan lama dipertahankan). Pesan `terkunci`: "Terlalu banyak percobaan, coba lagi 15 menit lagi".
+- Kode lengkap yang hilang tidak bisa dipulihkan (konsekuensi laporan anonim). Jelaskan ini dengan ramah.
 - Foto laporan **tidak** ditampilkan di halaman ini; hanya petugas yang bisa melihatnya.
 
 ## 7. Halaman kawasan (taman.html)
@@ -176,11 +176,11 @@ Pekerjaan dari laporan warga tidak diisi manual; terisi otomatis saat laporan Se
 
 ## 10. Selesai jika
 
-1. Warga membuka `index.html?id=...` dari HP **mana pun**, melapor dengan teks + foto kamera, lalu menerima ID Laporan dan sandi.
+1. Warga membuka `index.html?id=...` dari HP **mana pun**, melapor dengan teks + foto kamera, lalu menerima satu Kode Laporan lengkap.
 2. Laporan muncul di dashboard petugas pada **perangkat lain** (data tersinkron lewat Supabase).
 3. Petugas login, memverifikasi, menugaskan, mengerjakan, lalu menandai selesai dengan catatan hasil.
 4. Penanda bulatan di halaman publik ikut berubah; saat selesai, halaman kembali normal dan riwayat pohon bertambah.
-5. Pelapor mengecek progres di `cek.html` dengan ID + sandi.
+5. Pelapor mengecek progres di `cek.html` dengan Kode Laporan tunggal (bisa otomatis dari tautan `#kode=...`).
 6. Tambah, ubah, hapus pohon dan jenis pohon di dashboard berjalan; peta Leaflet menampilkan pin sesuai koordinat.
 7. QR asli per pohon (`index.html?id=KODE`) dan per papan (`taman.html`) membuka halaman yang benar dari alamat situs online.
 

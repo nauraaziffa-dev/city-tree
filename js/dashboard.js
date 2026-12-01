@@ -11,6 +11,11 @@
   const ZOOM_DEFAULT = 13;
   const PUSAT_DEFAULT = Object.freeze([-7.7956, 110.3695]);
 
+  // Arsip hanya pemisahan tampilan: laporan tidak diubah di database.
+  const HARI_ARSIP = 14;
+  const HARI_FOTO = 30;
+  const MS_PER_HARI = 24 * 60 * 60 * 1000;
+
   const el = {};
   let jamInterval = null;
   let toastTimer = null;
@@ -55,6 +60,10 @@
   let idPohonUbahJadwal = null;
   let laporanAksiAktif = null;
   let idLaporanDetailAktif = null;
+  let tabLaporan = 'aktif';
+  let idLaporanArsipDipilih = null;
+  let sedangMenghapusArsip = false;
+  let sedangBersihkanFoto = false;
 
   function ambilElemen() {
     el.tampilanDashboard = document.getElementById('tampilan-dashboard');
@@ -88,6 +97,40 @@
     el.daftarLaporanLengkap = document.getElementById('daftar-laporan-lengkap');
     el.ringkasanLaporan = document.getElementById('ringkasan-laporan');
     el.tombolLihatSemuaLaporan = document.getElementById('tombol-lihat-semua-laporan');
+
+    el.tabLaporanAktif = document.getElementById('tab-laporan-aktif');
+    el.tabLaporanArsip = document.getElementById('tab-laporan-arsip');
+    el.panelLaporanAktif = document.getElementById('panel-laporan-aktif');
+    el.panelLaporanArsip = document.getElementById('panel-laporan-arsip');
+    el.formCariArsip = document.getElementById('form-cari-arsip');
+    el.inputCariArsip = document.getElementById('cari-arsip');
+    el.statusArsip = document.getElementById('status-arsip');
+    el.isiTabelArsip = document.getElementById('isi-tabel-arsip');
+    el.tombolBersihkanFoto = document.getElementById('tombol-bersihkan-foto-lama');
+
+    el.dialogHapusFoto = document.getElementById('dialog-hapus-foto-arsip');
+    el.hapusFotoKode = document.getElementById('hapus-foto-kode');
+    el.tutupHapusFoto = document.getElementById('tutup-hapus-foto-arsip');
+    el.batalHapusFoto = document.getElementById('batal-hapus-foto-arsip');
+    el.konfirmasiHapusFoto = document.getElementById('konfirmasi-hapus-foto-arsip');
+    el.errorHapusFoto = document.getElementById('error-hapus-foto-arsip');
+
+    el.dialogHapusLaporan = document.getElementById('dialog-hapus-laporan-arsip');
+    el.hapusLaporanKode = document.getElementById('hapus-laporan-kode');
+    el.peringatanHapusLaporan = document.getElementById('peringatan-hapus-laporan-arsip');
+    el.tutupHapusLaporan = document.getElementById('tutup-hapus-laporan-arsip');
+    el.batalHapusLaporan = document.getElementById('batal-hapus-laporan-arsip');
+    el.konfirmasiHapusLaporan = document.getElementById('konfirmasi-hapus-laporan-arsip');
+    el.errorHapusLaporan = document.getElementById('error-hapus-laporan-arsip');
+
+    el.dialogBersihkanFoto = document.getElementById('dialog-bersihkan-foto');
+    el.jumlahFotoLama = document.getElementById('jumlah-foto-lama');
+    el.pesanBersihkanFoto = document.getElementById('pesan-bersihkan-foto');
+    el.ringkasanBersihkanFoto = document.getElementById('ringkasan-bersihkan-foto');
+    el.tutupBersihkanFoto = document.getElementById('tutup-bersihkan-foto');
+    el.batalBersihkanFoto = document.getElementById('batal-bersihkan-foto');
+    el.konfirmasiBersihkanFoto = document.getElementById('konfirmasi-bersihkan-foto');
+    el.errorBersihkanFoto = document.getElementById('error-bersihkan-foto');
     el.judulPeta = document.getElementById('judul-peta');
     el.jumlahPin = document.getElementById('jumlah-pin');
     el.peta = document.getElementById('peta-pohon');
@@ -391,6 +434,61 @@
     return laporan && laporan.kode ? laporan.kode : String((laporan || {}).id || '');
   }
 
+  // ---------------------------------------------------------------------------
+  // Arsip laporan — aturan murni di tampilan, tanpa menulis ke database.
+  // ---------------------------------------------------------------------------
+
+  function waktuPenutupLaporan(laporan) {
+    // Arsip selalu dihitung dari diperbarui_pada, bukan dari waktu dibuat.
+    const tanggal = new Date(laporan.diperbaruiPada);
+    return Number.isFinite(tanggal.getTime()) ? tanggal.getTime() : 0;
+  }
+
+  function lebihTuaDari(laporan, hari) {
+    const waktu = waktuPenutupLaporan(laporan);
+    if (!waktu) return false;
+    const selisihHari = (Date.now() - waktu) / MS_PER_HARI;
+    return selisihHari > hari;
+  }
+
+  function adalahArsip(laporan) {
+    const tahap = Number(laporan.tahap) || 1;
+    const status = laporan.status || 'aktif';
+    const sudahDitutup = tahap === 5 || status === 'duplikat' || status === 'tidak_valid';
+    return sudahDitutup && lebihTuaDari(laporan, HARI_ARSIP);
+  }
+
+  function laporanAktif() {
+    return daftarLaporan.filter((laporan) => !adalahArsip(laporan));
+  }
+
+  function laporanArsip() {
+    return daftarLaporan.filter(adalahArsip);
+  }
+
+  function hasilArsip(laporan) {
+    const status = laporan.status || 'aktif';
+    if (status === 'duplikat') return 'Duplikat';
+    if (status === 'tidak_valid') return 'Tidak valid';
+    if (Number(laporan.tahap) === 5) return 'Selesai';
+    return labelStatusLaporan(status);
+  }
+
+  function statusFoto(laporan) {
+    return laporan.fotoDihapusPada || !laporan.fotoPath ? 'Dihapus' : 'Ada';
+  }
+
+  function tanggalPenutup(laporan) {
+    const nilai = laporan.diperbaruiPada;
+    return nilai ? window.SIPohon.formatTanggalIndonesia(nilai) : '-';
+  }
+
+  function fotoLamaArsip() {
+    return laporanArsip().filter((laporan) =>
+      statusFoto(laporan) === 'Ada' && lebihTuaDari(laporan, HARI_FOTO)
+    );
+  }
+
   function kodePohonBerikutnyaDariServer() {
     const nomor = daftarPohon
       .map((pohon) => parseInt(String(pohon.id).replace('PH-YOG-', ''), 10))
@@ -401,6 +499,8 @@
 
   function metrikDariServer() {
     const jumlah = (status) => daftarPohon.filter((pohon) => pohon.status === status).length;
+    // Metrik laporan hanya menghitung yang berada di tab Aktif.
+    const aktif = laporanAktif();
     return {
       totalPohon: daftarPohon.length,
       aman: jumlah('aman'),
@@ -408,10 +508,10 @@
       kritis: jumlah('kritis'),
       dikerjakan: jumlah('dikerjakan'),
       // Laporan baru hanya yang masih aktif di tahap 1.
-      laporanBaru: daftarLaporan.filter((laporan) =>
+      laporanBaru: aktif.filter((laporan) =>
         laporan.status === 'aktif' && Number(laporan.tahap) === 1
       ).length,
-      laporanBerjalan: daftarLaporan.filter((laporan) => Number(laporan.tahap) < 5).length
+      laporanBerjalan: aktif.filter((laporan) => Number(laporan.tahap) < 5).length
     };
   }
 
@@ -893,6 +993,14 @@
     ].join('');
   }
 
+  // Tautan publik selalu relatif agar berjalan di lokal dan GitHub Pages.
+  function tautanPublikHtml(idPohon, teks) {
+    const alamat = 'index.html?id=' + encodeURIComponent(idPohon || '');
+    return '<a class="tombol-teks-kecil" href="' + esc(alamat) +
+      '" target="_blank" rel="noopener" aria-label="Lihat halaman publik pohon ' + esc(idPohon) + '">' +
+      esc(teks || 'Lihat halaman publik') + '</a>';
+  }
+
   function bukaDetail(idPohon) {
     const pohon = cariPohon(idPohon);
     if (!pohon) return false;
@@ -905,7 +1013,9 @@
     el.detailBadge.textContent = labelStatus(pohon.status);
     el.detailRincian.innerHTML = rincianHtml(pohon);
     el.detailTautan.href = 'index.html?id=' + encodeURIComponent(pohon.id);
-    el.detailTautan.textContent = 'Buka Halaman Publik ' + pohon.id;
+    el.detailTautan.target = '_blank';
+    el.detailTautan.rel = 'noopener';
+    el.detailTautan.textContent = 'Lihat halaman publik';
 
     bukaDialog(el.dialog);
 
@@ -982,7 +1092,7 @@
         <div class="laporan-kepala">
           <div>
             <p class="laporan-kode">${esc(kode)}</p>
-            <p class="laporan-pohon">${esc(laporan.idPohon)} · ${esc(pohon ? pohon.nama : 'Pohon tidak ditemukan')}</p>
+            <p class="laporan-pohon">${esc(laporan.idPohon)} · ${esc(pohon ? pohon.nama : 'Pohon tidak ditemukan')}${laporan.idPohon ? ' · ' + tautanPublikHtml(laporan.idPohon) : ''}</p>
           </div>
           <div class="laporan-badge-grup">
             <span class="badge ${kelasTahap(tahap)}">${esc(label)}</span>
@@ -1051,29 +1161,120 @@
   }
 
   function renderLaporan() {
-    const daftar = daftarLaporan;
+    const aktif = laporanAktif();
+    const arsip = laporanArsip();
 
+    // Panel "Laporan Terbaru" dan metrik hanya memakai laporan Aktif.
     if (el.daftarLaporan) {
-      el.daftarLaporan.innerHTML = daftar.length
-        ? daftar.slice(0, 5).map(notifikasiLaporanHtml).join('')
+      el.daftarLaporan.innerHTML = aktif.length
+        ? aktif.slice(0, 5).map(notifikasiLaporanHtml).join('')
         : notifikasiKosongHtml();
     }
 
     if (el.daftarLaporanLengkap) {
-      el.daftarLaporanLengkap.innerHTML = daftar.length
-        ? daftar.map(laporanKartuHtml).join('')
+      el.daftarLaporanLengkap.innerHTML = aktif.length
+        ? aktif.map(laporanKartuHtml).join('')
         : laporanKosongHtml();
     }
 
+    if (el.tabLaporanAktif) {
+      el.tabLaporanAktif.textContent = 'Aktif (' + aktif.length + ')';
+      el.tabLaporanAktif.classList.toggle('aktif', tabLaporan === 'aktif');
+      el.tabLaporanAktif.setAttribute('aria-selected', String(tabLaporan === 'aktif'));
+      el.tabLaporanAktif.tabIndex = tabLaporan === 'aktif' ? 0 : -1;
+    }
+    if (el.tabLaporanArsip) {
+      el.tabLaporanArsip.textContent = 'Arsip (' + arsip.length + ')';
+      el.tabLaporanArsip.classList.toggle('aktif', tabLaporan === 'arsip');
+      el.tabLaporanArsip.setAttribute('aria-selected', String(tabLaporan === 'arsip'));
+      el.tabLaporanArsip.tabIndex = tabLaporan === 'arsip' ? 0 : -1;
+    }
+    if (el.panelLaporanAktif) el.panelLaporanAktif.hidden = tabLaporan !== 'aktif';
+    if (el.panelLaporanArsip) el.panelLaporanArsip.hidden = tabLaporan !== 'arsip';
+
+    renderTabelArsip(arsip);
+
     if (el.ringkasanLaporan) {
-      const berjalan = daftar.filter((laporan) => Number(laporan.tahap) < 5).length;
-      el.ringkasanLaporan.textContent = daftar.length + ' laporan · ' + berjalan + ' berjalan';
+      const berjalan = aktif.filter((laporan) => Number(laporan.tahap) < 5).length;
+      el.ringkasanLaporan.textContent = aktif.length + ' laporan · ' + berjalan + ' berjalan';
     }
   }
 
   function labelStatusLaporan(status) {
     const peta = { aktif: 'Aktif', duplikat: 'Duplikat', tidak_valid: 'Tidak valid' };
     return peta[status] || status || '-';
+  }
+
+  function laporanArsipTersaring(arsip) {
+    const kueri = teksAman(el.inputCariArsip && el.inputCariArsip.value)
+      .trim().toLowerCase();
+    if (!kueri) return arsip;
+
+    return arsip.filter((laporan) => {
+      const pohon = cariPohon(laporan.idPohon);
+      return [
+        laporan.id,
+        kodeLaporan(laporan),
+        laporan.idPohon,
+        pohon ? pohon.nama : ''
+      ].some((nilai) => teksAman(nilai).toLowerCase().includes(kueri));
+    });
+  }
+
+  function barisArsipHtml(laporan) {
+    const pohon = cariPohon(laporan.idPohon);
+    const deskripsi = teksAman(laporan.deskripsi);
+    const cuplikan = deskripsi.length > 90
+      ? deskripsi.slice(0, 87) + '…'
+      : deskripsi;
+    const foto = statusFoto(laporan);
+    const kelasHasil = hasilArsip(laporan) === 'Selesai'
+      ? 'badge-aman'
+      : 'badge-perhatian';
+
+    return `
+      <tr class="baris-arsip" data-laporan="${esc(laporan.id)}">
+        <td class="sel-kode">${esc(kodeLaporan(laporan))}</td>
+        <td>${esc(laporan.idPohon)}${pohon
+          ? '<br><span class="teks-redup">' + esc(pohon.nama) + '</span>'
+          : ''}</td>
+        <td>${esc(cuplikan)}</td>
+        <td><span class="badge ${kelasHasil}">${esc(hasilArsip(laporan))}</span></td>
+        <td>${esc(tanggalPenutup(laporan))}</td>
+        <td><span class="badge ${foto === 'Ada' ? 'badge-dikerjakan' : 'badge-belum'}">${foto}</span></td>
+        <td>
+          <div class="aksi-tabel">
+            <button class="tombol tombol-sekunder tombol-kecil" type="button" data-aksi="detail-arsip">Lihat detail</button>
+            ${foto === 'Ada'
+              ? '<button class="tombol tombol-sekunder tombol-kecil" type="button" data-aksi="hapus-foto">Hapus foto</button>'
+              : ''}
+            <button class="tombol tombol-bahaya tombol-kecil" type="button" data-aksi="hapus-laporan">Hapus laporan</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function renderTabelArsip(arsip) {
+    if (!el.isiTabelArsip) return;
+    const daftar = laporanArsipTersaring(arsip);
+
+    el.isiTabelArsip.innerHTML = daftar.length
+      ? daftar.map(barisArsipHtml).join('')
+      : '<tr><td colspan="7"><div class="keadaan-kosong"><p class="teks-redup">Tidak ada laporan arsip yang cocok.</p></div></td></tr>';
+
+    if (el.statusArsip) {
+      el.statusArsip.textContent = daftar.length === arsip.length
+        ? arsip.length + ' laporan di arsip.'
+        : daftar.length + ' dari ' + arsip.length + ' laporan di arsip.';
+    }
+
+    // Pemuatan otomatis tidak boleh membuka kembali tombol saat aksi berjalan.
+    if (sedangMenghapusArsip || sedangBersihkanFoto) {
+      el.isiTabelArsip.querySelectorAll('[data-aksi]').forEach((tombol) => {
+        tombol.disabled = true;
+      });
+    }
   }
 
   function isiDetailLaporan(laporan) {
@@ -1099,7 +1300,7 @@
     // Foto memakai signed URL 5 menit, jadi diisi setelah dialog dibuka.
     el.detailLaporanFoto.removeAttribute('src');
     el.detailLaporanFoto.alt = 'Foto laporan ' + kode;
-    el.detailLaporanFotoWadah.hidden = !laporan.fotoPath;
+    el.detailLaporanFotoWadah.hidden = statusFoto(laporan) !== 'Ada';
 
     el.detailLaporanRincian.innerHTML = [
       barisRincian('Status laporan', statusHtml),
@@ -1119,12 +1320,16 @@
       barisRincian('Catatan hasil', laporan.catatanHasil
         ? esc(laporan.catatanHasil)
         : '<span class="teks-redup">Belum ada</span>'),
+      barisRincian('Status foto', statusFoto(laporan)),
+      barisRincian('Terakhir diperbarui', esc(tanggalPenutup(laporan))),
       barisRincian('Waktu laporan', esc(tanggal)),
       barisRincian('Perkiraan selesai', esc(window.SIPohon.perkiraanSelesai(laporan)))
     ].filter(Boolean).join('');
 
     el.detailLaporanTautan.href = 'index.html?id=' + encodeURIComponent(laporan.idPohon);
-    el.detailLaporanTautan.textContent = 'Buka Halaman Publik ' + laporan.idPohon;
+    el.detailLaporanTautan.target = '_blank';
+    el.detailLaporanTautan.rel = 'noopener';
+    el.detailLaporanTautan.textContent = 'Lihat halaman publik';
 
     // Kolom opsional pada panel detail diisi dari data terbaru.
     if (el.catatanPelapor) el.catatanPelapor.value = laporan.catatanPelapor || '';
@@ -1144,7 +1349,7 @@
     const urutan = ++urutanFotoLaporan;
     const kode = kodeLaporan(laporan);
 
-    if (!laporan.fotoPath) {
+    if (!laporan.fotoPath || statusFoto(laporan) !== 'Ada') {
       el.detailLaporanFoto.removeAttribute('src');
       el.detailLaporanFotoWadah.hidden = true;
       return;
@@ -1240,7 +1445,8 @@
 
   // Kunci seluruh tombol aksi selama permintaan berjalan untuk mencegah klik ganda.
   function kunciTombolAksiLaporan() {
-    const sasaran = '.laporan-kartu [data-aksi], .laporan-kartu [data-pilih], [data-simpan-laporan]';
+    const sasaran = '.laporan-kartu [data-aksi], .laporan-kartu [data-pilih], ' +
+      '.tabel-arsip [data-aksi], [data-simpan-laporan]';
     document.querySelectorAll(sasaran).forEach((elemen) => {
       elemen.disabled = true;
     });
@@ -1556,7 +1762,11 @@
     tutupDialog(el.dialogSelesai);
     tutupDialog(el.dialogDuplikat);
     tutupDialog(el.dialogTidakValid);
+    tutupDialog(el.dialogHapusFoto);
+    tutupDialog(el.dialogHapusLaporan);
+    tutupDialog(el.dialogBersihkanFoto);
     idLaporanDetailAktif = null;
+    idLaporanArsipDipilih = null;
     laporanAksiAktif = null;
   }
 
@@ -1566,6 +1776,265 @@
     if (dialog) {
       dialog.addEventListener('click', (peristiwa) => {
         if (peristiwa.target === dialog) tutupDialogAksi(dialog);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Arsip: tab, tabel, konfirmasi, dan pembersihan foto lama
+  // ---------------------------------------------------------------------------
+
+  function pesanRamahArsip(kesalahan, cadangan) {
+    return kesalahan && (kesalahan.pesan || kesalahan.message)
+      ? String(kesalahan.pesan || kesalahan.message)
+      : cadangan;
+  }
+
+  function kunciTombolArsip() {
+    document.querySelectorAll(
+      '#isi-tabel-arsip [data-aksi], #tombol-bersihkan-foto-lama, [data-konfirmasi-arsip]'
+    ).forEach((elemen) => {
+      elemen.disabled = true;
+    });
+  }
+
+  function bukaKunciTombolArsip() {
+    document.querySelectorAll(
+      '#tombol-bersihkan-foto-lama, [data-konfirmasi-arsip]'
+    ).forEach((elemen) => {
+      const selesaiBersihkan = elemen === el.konfirmasiBersihkanFoto &&
+        el.ringkasanBersihkanFoto && !el.ringkasanBersihkanFoto.hidden;
+      if (!selesaiBersihkan) elemen.disabled = false;
+    });
+    renderLaporan();
+  }
+
+  function pilihTabLaporan(nama) {
+    tabLaporan = nama === 'arsip' ? 'arsip' : 'aktif';
+    renderLaporan();
+  }
+
+  function bukaHapusFotoArsip(laporan) {
+    if (statusFoto(laporan) !== 'Ada') return;
+    idLaporanArsipDipilih = laporan.id;
+    el.hapusFotoKode.textContent = kodeLaporan(laporan);
+    bersihkanErrorDialog(el.errorHapusFoto);
+    bukaDialog(el.dialogHapusFoto);
+  }
+
+  function bukaHapusLaporanArsip(laporan) {
+    idLaporanArsipDipilih = laporan.id;
+    el.hapusLaporanKode.textContent = kodeLaporan(laporan);
+
+    const duplikat = daftarLaporan.filter((item) =>
+      (item.status || 'aktif') === 'duplikat' &&
+      String(item.laporanUtamaId) === String(laporan.id)
+    );
+    if (duplikat.length) {
+      el.peringatanHapusLaporan.textContent =
+        'Peringatan: laporan ini menjadi laporan utama bagi ' + duplikat.length +
+        ' laporan duplikat. Laporan duplikat tetap ada, tetapi tidak lagi memiliki laporan utama.';
+      el.peringatanHapusLaporan.hidden = false;
+    } else {
+      el.peringatanHapusLaporan.textContent = '';
+      el.peringatanHapusLaporan.hidden = true;
+    }
+
+    bersihkanErrorDialog(el.errorHapusLaporan);
+    bukaDialog(el.dialogHapusLaporan);
+  }
+
+  function bukaBersihkanFoto() {
+    const daftar = fotoLamaArsip();
+    if (!daftar.length) {
+      tampilkanToast('Tidak ada foto arsip yang lebih tua dari ' + HARI_FOTO + ' hari.');
+      return;
+    }
+
+    el.jumlahFotoLama.textContent = daftar.length + ' foto';
+    el.pesanBersihkanFoto.textContent =
+      'Ada ' + daftar.length + ' foto laporan arsip yang lebih tua dari ' + HARI_FOTO +
+      ' hari. Foto akan dihapus permanen; teks laporan tetap tersimpan.';
+    el.ringkasanBersihkanFoto.textContent = '';
+    el.ringkasanBersihkanFoto.hidden = true;
+    el.konfirmasiBersihkanFoto.hidden = false;
+    bersihkanErrorDialog(el.errorBersihkanFoto);
+    bukaDialog(el.dialogBersihkanFoto);
+  }
+
+  async function konfirmasiHapusArsip(jenis) {
+    if (sedangMenghapusArsip) return;
+    const laporan = cariLaporan(idLaporanArsipDipilih);
+    if (!laporan) return;
+
+    const dialog = jenis === 'foto' ? el.dialogHapusFoto : el.dialogHapusLaporan;
+    const wadahError = jenis === 'foto' ? el.errorHapusFoto : el.errorHapusLaporan;
+    const cadangan = jenis === 'foto'
+      ? 'Foto laporan gagal dihapus. Silakan coba lagi.'
+      : 'Laporan gagal dihapus. Silakan coba lagi.';
+    const api = window.SIPohon;
+    const fungsi = jenis === 'foto'
+      ? api && api.hapusFotoLaporanServer
+      : api && api.hapusLaporanServer;
+    if (typeof fungsi !== 'function') {
+      tampilkanErrorDialog(wadahError, 'Layanan penghapusan belum tersedia. Silakan muat ulang halaman.');
+      return;
+    }
+
+    sedangMenghapusArsip = true;
+    kunciTombolArsip();
+    bersihkanErrorDialog(wadahError);
+
+    try {
+      await fungsi.call(api, laporan.id);
+      // Pemuatan ulang memperbarui tab, metrik, dan panel tanpa refresh halaman.
+      await muatDataServer(true);
+      tutupDialog(dialog);
+      idLaporanArsipDipilih = null;
+      tampilkanToast('Berhasil');
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode === 'sessie') {
+        alihkanKeLogin();
+        return;
+      }
+      tampilkanErrorDialog(wadahError, pesanRamahArsip(kesalahan, cadangan));
+    } finally {
+      sedangMenghapusArsip = false;
+      bukaKunciTombolArsip();
+    }
+  }
+
+  async function konfirmasiBersihkanFoto() {
+    if (sedangBersihkanFoto) return;
+    const daftar = fotoLamaArsip();
+    if (!daftar.length) {
+      el.konfirmasiBersihkanFoto.hidden = true;
+      el.ringkasanBersihkanFoto.textContent = 'Tidak ada foto lama yang perlu dibersihkan.';
+      el.ringkasanBersihkanFoto.hidden = false;
+      return;
+    }
+
+    const api = window.SIPohon;
+    if (!api || typeof api.hapusFotoLaporanServer !== 'function') {
+      tampilkanErrorDialog(el.errorBersihkanFoto, 'Layanan penghapusan foto belum tersedia. Silakan muat ulang halaman.');
+      return;
+    }
+
+    sedangBersihkanFoto = true;
+    kunciTombolArsip();
+    bersihkanErrorDialog(el.errorBersihkanFoto);
+    el.ringkasanBersihkanFoto.hidden = true;
+
+    let berhasil = 0;
+    let gagal = 0;
+    try {
+      for (const laporan of daftar) {
+        try {
+          await api.hapusFotoLaporanServer(laporan.id);
+          berhasil += 1;
+        } catch (kesalahan) {
+          if (kesalahan && kesalahan.kode === 'sessie') {
+            alihkanKeLogin();
+            return;
+          }
+          gagal += 1;
+        }
+      }
+
+      await muatDataServer(true);
+      el.konfirmasiBersihkanFoto.hidden = true;
+      el.ringkasanBersihkanFoto.textContent = 'Selesai: ' + berhasil + ' foto berhasil dihapus' +
+        (gagal ? ', ' + gagal + ' gagal' : '') + '.';
+      el.ringkasanBersihkanFoto.hidden = false;
+
+      if (gagal) {
+        tampilkanErrorDialog(
+          el.errorBersihkanFoto,
+          'Sebagian foto gagal dihapus. Periksa jaringan lalu coba lagi.'
+        );
+        tampilkanToast(berhasil + ' berhasil, ' + gagal + ' gagal');
+      } else {
+        tampilkanToast('Berhasil');
+      }
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode === 'sessie') {
+        alihkanKeLogin();
+        return;
+      }
+      tampilkanErrorDialog(
+        el.errorBersihkanFoto,
+        pesanRamahArsip(kesalahan, 'Pembersihan foto gagal. Silakan coba lagi.')
+      );
+    } finally {
+      sedangBersihkanFoto = false;
+      bukaKunciTombolArsip();
+    }
+  }
+
+  function pasangTutupDialogArsip(dialog, tombolTutup, tombolBatal, wadahError) {
+    const tutup = () => {
+      tutupDialog(dialog);
+      idLaporanArsipDipilih = null;
+      bersihkanErrorDialog(wadahError);
+    };
+    if (tombolTutup) tombolTutup.addEventListener('click', tutup);
+    if (tombolBatal) tombolBatal.addEventListener('click', tutup);
+    if (dialog) {
+      dialog.addEventListener('click', (peristiwa) => {
+        if (peristiwa.target === dialog) tutup();
+      });
+    }
+  }
+
+  function pasangArsip() {
+    if (el.tabLaporanAktif) {
+      el.tabLaporanAktif.addEventListener('click', () => pilihTabLaporan('aktif'));
+    }
+    if (el.tabLaporanArsip) {
+      el.tabLaporanArsip.addEventListener('click', () => pilihTabLaporan('arsip'));
+    }
+
+    const tab = [el.tabLaporanAktif, el.tabLaporanArsip].filter(Boolean);
+    tab.forEach((tombol, indeks) => {
+      tombol.addEventListener('keydown', (peristiwa) => {
+        const kunci = peristiwa.key;
+        if (kunci !== 'ArrowLeft' && kunci !== 'ArrowRight' &&
+            kunci !== 'Home' && kunci !== 'End') return;
+        peristiwa.preventDefault();
+        const berikut = kunci === 'Home'
+          ? 0
+          : kunci === 'End'
+            ? tab.length - 1
+            : (indeks + (kunci === 'ArrowRight' ? 1 : -1) + tab.length) % tab.length;
+        tab[berikut].focus();
+        pilihTabLaporan(tab[berikut].dataset.tabLaporan);
+      });
+    });
+
+    if (el.formCariArsip) {
+      el.formCariArsip.addEventListener('submit', (peristiwa) => peristiwa.preventDefault());
+    }
+    if (el.inputCariArsip) {
+      el.inputCariArsip.addEventListener('input', () => renderTabelArsip(laporanArsip()));
+    }
+    if (el.tombolBersihkanFoto) {
+      el.tombolBersihkanFoto.addEventListener('click', bukaBersihkanFoto);
+    }
+
+    if (el.isiTabelArsip) {
+      el.isiTabelArsip.addEventListener('click', (peristiwa) => {
+        const tombol = peristiwa.target instanceof Element
+          ? peristiwa.target.closest('[data-aksi]')
+          : null;
+        if (!tombol || tombol.disabled) return;
+        const baris = tombol.closest('.baris-arsip');
+        const laporan = cariLaporan(baris && baris.getAttribute('data-laporan'));
+        if (!laporan) return;
+
+        const aksi = tombol.getAttribute('data-aksi');
+        if (aksi === 'detail-arsip') bukaDetailLaporan(laporan.id);
+        else if (aksi === 'hapus-foto') bukaHapusFotoArsip(laporan);
+        else if (aksi === 'hapus-laporan') bukaHapusLaporanArsip(laporan);
       });
     }
   }
@@ -1586,6 +2055,23 @@
     pasangTutupDialogAksi(el.dialogSelesai, el.tutupSelesai, el.batalSelesai);
     pasangTutupDialogAksi(el.dialogDuplikat, el.tutupDuplikat, el.batalDuplikat);
     pasangTutupDialogAksi(el.dialogTidakValid, el.tutupTidakValid, el.batalTidakValid);
+
+    pasangTutupDialogArsip(el.dialogHapusFoto, el.tutupHapusFoto, el.batalHapusFoto, el.errorHapusFoto);
+    pasangTutupDialogArsip(
+      el.dialogHapusLaporan, el.tutupHapusLaporan, el.batalHapusLaporan, el.errorHapusLaporan
+    );
+    pasangTutupDialogArsip(
+      el.dialogBersihkanFoto, el.tutupBersihkanFoto, el.batalBersihkanFoto, el.errorBersihkanFoto
+    );
+    if (el.konfirmasiHapusFoto) {
+      el.konfirmasiHapusFoto.addEventListener('click', () => konfirmasiHapusArsip('foto'));
+    }
+    if (el.konfirmasiHapusLaporan) {
+      el.konfirmasiHapusLaporan.addEventListener('click', () => konfirmasiHapusArsip('laporan'));
+    }
+    if (el.konfirmasiBersihkanFoto) {
+      el.konfirmasiBersihkanFoto.addEventListener('click', konfirmasiBersihkanFoto);
+    }
 
     if (el.formSelesai) el.formSelesai.addEventListener('submit', kirimSelesai);
     if (el.formDuplikat) el.formDuplikat.addEventListener('submit', kirimDuplikat);
@@ -1847,6 +2333,7 @@
           <div class="aksi-tabel">
             <button class="tombol tombol-sekunder tombol-kecil" type="button" data-aksi="ubah" data-id="${id}">Ubah</button>
             <button class="tombol tombol-bahaya tombol-kecil" type="button" data-aksi="hapus" data-id="${id}">Hapus</button>
+            ${tautanPublikHtml(pohon.id)}
           </div>
         </td>
       </tr>
@@ -1940,7 +2427,7 @@
 
     el.isiTabel.addEventListener('click', (peristiwa) => {
       const target = peristiwa.target instanceof Element ? peristiwa.target : null;
-      if (!target) return;
+      if (!target || target.closest('a')) return;
 
       const tombol = target.closest('[data-aksi]');
       if (tombol) {
@@ -1963,7 +2450,7 @@
     el.isiTabel.addEventListener('keydown', (peristiwa) => {
       if (peristiwa.key !== 'Enter' && peristiwa.key !== ' ') return;
       const target = peristiwa.target instanceof Element ? peristiwa.target : null;
-      if (!target || target.closest('[data-aksi]')) return;
+      if (!target || target.closest('a') || target.closest('[data-aksi]')) return;
       const baris = target.closest('.baris-tabel');
       if (!baris) return;
       peristiwa.preventDefault();
@@ -3226,6 +3713,7 @@
     pasangPanelDetail();
     pasangDialogLaporan();
     pasangDaftarLaporan();
+    pasangArsip();
     pasangNavigasi();
     pasangKelolaPohon();
     pasangTabelPohon();

@@ -1522,14 +1522,15 @@
       catatanPelapor: teksAman(baris.catatan_pelapor),
       catatanHasil: teksAman(baris.catatan_hasil),
       perkiraanSelesai: teksAman(baris.perkiraan_selesai),
-      diperbaruiPada: teksAman(baris.diperbarui_pada)
+      diperbaruiPada: teksAman(baris.diperbarui_pada),
+      fotoDihapusPada: teksAman(baris.foto_dihapus_pada)
     };
   }
 
   const KOLOM_LAPORAN_SERVER =
     'id, kode, pohon_id, deskripsi, foto_path, dibuat_pada, tahap, sub_tahap, tim, ' +
     'status, alasan_status, laporan_utama_id, catatan_pelapor, catatan_hasil, ' +
-    'perkiraan_selesai, diperbarui_pada';
+    'perkiraan_selesai, diperbarui_pada, foto_dihapus_pada';
 
   async function muatLaporanServer() {
     try {
@@ -1715,6 +1716,115 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Supabase: pembersihan arsip laporan (foto dan baris laporan)
+  // ---------------------------------------------------------------------------
+
+  function berkasFotoTidakAda(kesalahan) {
+    const pesan = teksAman(
+      kesalahan && (kesalahan.message || kesalahan.pesan || kesalahan)
+    ).toLowerCase();
+    return /not found|tidak ditemukan|does not exist|nosuchkey|no such file|404/.test(pesan);
+  }
+
+  async function ambilBarisLaporanUntukHapus(klien, kunci) {
+    const hasil = await klien
+      .from('laporan')
+      .select('id, foto_path, foto_dihapus_pada')
+      .eq('id', kunci)
+      .maybeSingle();
+    if (hasil.error) throw hasil.error;
+    if (!hasil.data) {
+      throw kesalahanData('Laporan tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+    }
+    return hasil.data;
+  }
+
+  async function hapusBerkasFotoLaporan(klien, path) {
+    const namaBerkas = teksAman(path).trim();
+    if (!namaBerkas) return;
+    const hasil = await klien.storage.from('foto-laporan').remove([namaBerkas]);
+    // Berkas yang memang sudah tidak ada dianggap berhasil.
+    if (hasil.error && !berkasFotoTidakAda(hasil.error)) throw hasil.error;
+  }
+
+  async function tandaiFotoDihapus(klien, kunci) {
+    const hasil = await klien
+      .from('laporan')
+      .update({ foto_dihapus_pada: new Date().toISOString() })
+      .eq('id', kunci)
+      .select('id');
+    if (hasil.error) throw hasil.error;
+    const terubah = Array.isArray(hasil.data) ? hasil.data : [];
+    if (terubah.length !== 1) {
+      throw kesalahanData('Laporan tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+    }
+  }
+
+  async function hapusFotoLaporanServer(id) {
+    const kunci = teksAman(id).trim();
+    if (!/^\d+$/.test(kunci)) {
+      throw kesalahanData('Laporan tidak ditemukan. Muat ulang daftar.', 'validasi');
+    }
+
+    try {
+      const klien = ambilKlienSupabase();
+      const baris = await ambilBarisLaporanUntukHapus(klien, kunci);
+      if (baris.foto_dihapus_pada) return true;
+      await hapusBerkasFotoLaporan(klien, baris.foto_path);
+      await tandaiFotoDihapus(klien, kunci);
+      return true;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalDasbor(
+        kesalahan,
+        'Foto laporan gagal dihapus. Silakan coba lagi beberapa saat.'
+      );
+    }
+  }
+
+  async function hapusLaporanServer(id) {
+    const kunci = teksAman(id).trim();
+    if (!/^\d+$/.test(kunci)) {
+      throw kesalahanData('Laporan tidak ditemukan. Muat ulang daftar.', 'validasi');
+    }
+
+    try {
+      const klien = ambilKlienSupabase();
+      const baris = await ambilBarisLaporanUntukHapus(klien, kunci);
+
+      // Foto harus hilang lebih dulu. Bila gagal, baris laporan sengaja dipertahankan.
+      if (teksAman(baris.foto_path).trim() && !baris.foto_dihapus_pada) {
+        try {
+          await hapusFotoLaporanServer(kunci);
+        } catch (kesalahan) {
+          if (kesalahan && kesalahan.kode) {
+            if (kesalahan.kode === 'sessie') throw kesalahan;
+            throw kesalahanData(
+              'Foto laporan gagal dihapus. Laporan belum dihapus. Silakan coba lagi.',
+              'foto'
+            );
+          }
+          throw kesalahan;
+        }
+      }
+
+      const hasil = await klien.from('laporan').delete().eq('id', kunci).select('id');
+      if (hasil.error) throw hasil.error;
+      const terhapus = Array.isArray(hasil.data) ? hasil.data : [];
+      if (terhapus.length !== 1) {
+        throw kesalahanData('Laporan tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      }
+      return true;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalDasbor(
+        kesalahan,
+        'Laporan gagal dihapus. Silakan coba lagi beberapa saat.'
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Supabase: kirim laporan warga (unggah foto lalu panggil RPC)
   // ---------------------------------------------------------------------------
 
@@ -1840,12 +1950,11 @@
       }
 
       const data = hasil.data || {};
-      const kode = teksAman(data.kode).trim().toUpperCase();
-      const sandi = teksAman(data.sandi).trim().toUpperCase();
-      if (!kode || !sandi) {
+      const kodeLengkap = teksAman(data.kode_lengkap).trim().toUpperCase();
+      if (!kodeLengkap) {
         throw kesalahanData('Laporan belum bisa dikonfirmasi. Silakan coba lagi.', 'database');
       }
-      return { kode, sandi };
+      return { kodeLengkap };
     } catch (kesalahan) {
       if (kesalahan && kesalahan.kode) throw kesalahan;
       throw klasifikasiGagalLaporan(kesalahan);
@@ -1871,15 +1980,12 @@
     }
   }
 
-  async function cekLaporanServer(kode, sandi) {
-    const kodeLaporan = teksAman(kode).trim().toUpperCase();
-    // Sandi dibaca sekali untuk RPC, lalu dibuang oleh pemanggil.
-    const sandiLaporan = teksAman(sandi).trim().toUpperCase();
+  async function cekLaporanServer(kodeLengkap) {
+    const kode = teksAman(kodeLengkap).trim().toUpperCase();
     try {
       const klien = ambilKlienSupabase();
-      const hasil = await klien.rpc('cek_laporan', {
-        p_kode: kodeLaporan,
-        p_sandi: sandiLaporan
+      const hasil = await klien.rpc('cek_laporan_kode', {
+        p_kode_lengkap: kode
       });
       if (hasil.error) throw klasifikasiGagalCek(hasil.error);
 
@@ -2028,6 +2134,8 @@
     hapusPohonServer,
     muatLaporanServer,
     ubahLaporanServer,
+    hapusFotoLaporanServer,
+    hapusLaporanServer,
     urlFotoLaporan,
     statusFormLaporServer,
     kirimLaporanServer,

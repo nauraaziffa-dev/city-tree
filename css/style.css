@@ -1298,6 +1298,23 @@ button {
   color: var(--hijau-sage);
 }
 
+.lapor-kode-lengkap {
+  flex: 1 1 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-size: clamp(24px, 5vw, 34px);
+  letter-spacing: 0.12em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.lapor-kode-aksi {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
 .peringatan-sandi {
   margin: 4px 0 16px;
   padding: 10px 12px;
@@ -1434,6 +1451,71 @@ button {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 6px;
+}
+
+/* Panel kamera untuk foto laporan */
+
+.dialog-kamera {
+  width: min(520px, calc(100vw - 24px));
+}
+
+.kamera-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kamera-kepala h2 {
+  margin: 0;
+}
+
+.kamera-kepala .panel-tutup {
+  width: 44px;
+  height: 44px;
+}
+
+.kamera-tampil,
+.kamera-hasil {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--garis);
+  border-radius: 12px;
+  background: #111811;
+}
+
+.kamera-tampil video,
+.kamera-hasil img {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.privasi-foto {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.kamera-cadangan {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed #C7D2C3;
+  border-radius: var(--radius-kecil);
+  background: #FBFCFA;
+}
+
+.kamera-cadangan .bantuan {
+  margin-bottom: 10px;
+}
+
+.kamera-cadangan label[for='input-kamera-cadangan'] {
+  cursor: pointer;
+}
+
+.kamera-aksi {
+  margin-top: 14px;
 }
 
 @media (min-width: 640px) {
@@ -3220,6 +3302,78 @@ button {
   max-width: 300px;
   margin: 0 auto;
   font-size: 12.5px;
+}
+
+/* Tab Aktif / Arsip pada Daftar Laporan Warga */
+
+.tab-laporan {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid var(--garis);
+}
+
+.tab-laporan-tombol {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--teks-redup);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-laporan-tombol.aktif {
+  border-bottom-color: var(--hijau-sage);
+  color: var(--hijau-hutan);
+}
+
+.tab-laporan-tombol:focus-visible {
+  outline: 2px solid var(--hijau-sage);
+  outline-offset: -2px;
+  border-radius: 8px 8px 0 0;
+}
+
+.tab-panel-laporan[hidden] {
+  display: none;
+}
+
+.daftar-arsip {
+  padding: 16px;
+}
+
+.arsip-kontrol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.form-cari-arsip {
+  flex: 1 1 240px;
+}
+
+.form-cari-arsip .kontrol {
+  width: 100%;
+  min-height: 44px;
+}
+
+.tabel-arsip {
+  min-width: 900px;
+}
+
+.tabel-arsip td {
+  vertical-align: top;
+  font-size: 12.5px;
+}
+
+.tabel-arsip .aksi-tabel {
+  flex-wrap: wrap;
+  justify-content: flex-start;
 }
 
 @media (min-width: 720px) {

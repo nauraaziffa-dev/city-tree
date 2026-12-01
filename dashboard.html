@@ -78,7 +78,15 @@
 
       <div class="sidebar-kaki">
         <p class="sidebar-catatan">Dinas Lingkungan Hidup<br>Kota Yogyakarta</p>
-        <button class="tombol-reset-data" id="tombol-reset-data" type="button" hidden>
+        <a class="tombol tombol-sekunder tombol-kecil tombol-blok" href="taman.html" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" width="16" height="16">
+            <path d="M13 5h6v6"></path>
+            <path d="M19 5 10 14"></path>
+            <path d="M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"></path>
+          </svg>
+          <span>Lihat Tampilan Publik</span>
+        </a>
+        <button class="tombol-reset-data" id="tombol-reset-data" type="button" hidden style="margin-top:8px">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M4 5v5h5"></path>
             <path d="M5.5 14a7 7 0 1 0 1.2-7.5L4 10"></path>
@@ -410,9 +418,48 @@
             <p class="penanda-data"><span class="titik-data" aria-hidden="true"></span><span id="ringkasan-laporan">0 laporan</span></p>
           </div>
 
-          <div class="kartu kartu-daftar-laporan">
-            <div class="kartu-isi kartu-isi-laporan daftar-laporan daftar-laporan-lengkap" id="daftar-laporan-lengkap" aria-live="polite"></div>
+          <div class="tab-laporan" role="tablist" aria-label="Pilih daftar laporan">
+            <button class="tab-laporan-tombol aktif" type="button" id="tab-laporan-aktif" role="tab" aria-selected="true" aria-controls="panel-laporan-aktif" data-tab-laporan="aktif">Aktif (0)</button>
+            <button class="tab-laporan-tombol" type="button" id="tab-laporan-arsip" role="tab" aria-selected="false" aria-controls="panel-laporan-arsip" tabindex="-1" data-tab-laporan="arsip">Arsip (0)</button>
           </div>
+
+          <section class="tab-panel-laporan" id="panel-laporan-aktif" role="tabpanel" aria-labelledby="tab-laporan-aktif">
+            <div class="kartu kartu-daftar-laporan">
+              <div class="kartu-isi kartu-isi-laporan daftar-laporan daftar-laporan-lengkap" id="daftar-laporan-lengkap" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section class="tab-panel-laporan" id="panel-laporan-arsip" role="tabpanel" aria-labelledby="tab-laporan-arsip" hidden>
+            <div class="kartu kartu-daftar-laporan">
+              <div class="kartu-isi kartu-isi-laporan daftar-arsip">
+                <div class="arsip-kontrol">
+                  <form class="form-cari-arsip" id="form-cari-arsip" novalidate>
+                    <label class="sr-only" for="cari-arsip">Cari ID atau pohon pada arsip</label>
+                    <input class="kontrol" id="cari-arsip" type="search" placeholder="Cari ID atau pohon..." autocomplete="off" aria-describedby="status-arsip">
+                  </form>
+                  <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-bersihkan-foto-lama">Bersihkan foto lama</button>
+                </div>
+                <p class="bantuan" id="status-arsip" aria-live="polite">0 laporan di arsip.</p>
+                <div class="tabel-gulir">
+                  <table class="tabel-pohon tabel-arsip">
+                    <caption class="sr-only">Laporan warga yang sudah diarsipkan</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Pohon</th>
+                        <th scope="col">Deskripsi singkat</th>
+                        <th scope="col">Hasil</th>
+                        <th scope="col">Ditutup</th>
+                        <th scope="col">Foto</th>
+                        <th scope="col">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="isi-tabel-arsip"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
         </section>
 
         <section class="tampilan" id="tampilan-jadwal" hidden aria-labelledby="judul-jadwal-halaman">
@@ -809,7 +856,7 @@
       <p class="nama-latin" id="detail-latin"></p>
       <p class="detail-status"><span class="badge" id="detail-badge"></span></p>
       <dl class="rincian-detail" id="detail-rincian"></dl>
-      <a class="tombol tombol-utama tombol-blok" id="detail-tautan" href="index.html?id=PH-YOG-042">Buka Halaman Publik</a>
+      <a class="tombol tombol-utama tombol-blok" id="detail-tautan" href="index.html?id=PH-YOG-042" target="_blank" rel="noopener">Lihat halaman publik</a>
       <div class="detail-aksi">
         <button class="tombol tombol-sekunder" id="tombol-ubah-pohon" type="button">Ubah</button>
         <button class="tombol tombol-bahaya" id="tombol-hapus-pohon" type="button">Hapus</button>
@@ -851,7 +898,7 @@
           <button class="tombol tombol-utama tombol-kecil" id="simpan-catatan-laporan" type="submit" data-simpan-laporan>Simpan</button>
         </div>
       </form>
-      <a class="tombol tombol-sekunder tombol-blok" id="detail-laporan-tautan" href="index.html">Buka Halaman Publik</a>
+      <a class="tombol tombol-sekunder tombol-blok" id="detail-laporan-tautan" href="index.html" target="_blank" rel="noopener">Lihat halaman publik</a>
     </div>
   </dialog>
 
@@ -933,6 +980,68 @@
           <button class="tombol tombol-utama" type="submit" id="konfirmasi-tidak-valid-laporan" data-simpan-laporan>Tandai Tidak Valid</button>
         </div>
       </form>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-hapus-foto-arsip" aria-labelledby="judul-hapus-foto-arsip">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="hapus-foto-kode"></p>
+        <button class="panel-tutup" type="button" id="tutup-hapus-foto-arsip" aria-label="Tutup konfirmasi hapus foto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-hapus-foto-arsip">Hapus foto laporan?</h2>
+      <p class="teks-redup">Foto dihapus permanen, teks laporan tetap tersimpan.</p>
+      <p class="pesan-error" id="error-hapus-foto-arsip" role="alert" hidden></p>
+      <div class="aksi-form">
+        <button class="tombol tombol-sekunder" type="button" id="batal-hapus-foto-arsip">Batal</button>
+        <button class="tombol tombol-bahaya" type="button" id="konfirmasi-hapus-foto-arsip" data-konfirmasi-arsip>Hapus Foto</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-hapus-laporan-arsip" aria-labelledby="judul-hapus-laporan-arsip">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="hapus-laporan-kode"></p>
+        <button class="panel-tutup" type="button" id="tutup-hapus-laporan-arsip" aria-label="Tutup konfirmasi hapus laporan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-hapus-laporan-arsip">Hapus laporan?</h2>
+      <p class="teks-redup">Laporan dan riwayatnya dihapus permanen. Pelapor tidak bisa lagi mengecek kodenya. Catatan hasil di Riwayat Pemeliharaan pohon tetap ada.</p>
+      <p class="pesan-peringatan" id="peringatan-hapus-laporan-arsip" role="alert" hidden></p>
+      <p class="pesan-error" id="error-hapus-laporan-arsip" role="alert" hidden></p>
+      <div class="aksi-form">
+        <button class="tombol tombol-sekunder" type="button" id="batal-hapus-laporan-arsip">Batal</button>
+        <button class="tombol tombol-bahaya" type="button" id="konfirmasi-hapus-laporan-arsip" data-konfirmasi-arsip>Hapus Laporan</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-bersihkan-foto" aria-labelledby="judul-bersihkan-foto">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="jumlah-foto-lama">0 foto</p>
+        <button class="panel-tutup" type="button" id="tutup-bersihkan-foto" aria-label="Tutup konfirmasi bersihkan foto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-bersihkan-foto">Bersihkan foto lama?</h2>
+      <p class="teks-redup" id="pesan-bersihkan-foto">Foto arsip yang lebih tua dari 30 hari akan dihapus permanen. Teks laporan tetap tersimpan.</p>
+      <p class="bantuan" id="ringkasan-bersihkan-foto" role="status" hidden></p>
+      <p class="pesan-error" id="error-bersihkan-foto" role="alert" hidden></p>
+      <div class="aksi-form">
+        <button class="tombol tombol-sekunder" type="button" id="batal-bersihkan-foto">Batal</button>
+        <button class="tombol tombol-bahaya" type="button" id="konfirmasi-bersihkan-foto" data-konfirmasi-arsip>Hapus Foto Lama</button>
+      </div>
     </div>
   </dialog>
 
