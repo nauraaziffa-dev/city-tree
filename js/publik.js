@@ -14,12 +14,10 @@
     pangkas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="m8.4 8.4 11.6 11M8.4 15.6 20 4.6"/></svg>',
     kesehatan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 5.7a5 5 0 0 0-7.1 0L12 7.4l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.2a5 5 0 0 0 0-7.1Z"/><path d="M3.4 12h4.2l1.8-3 2.9 6 1.9-3h6.4"/></svg>',
     kamera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-    centang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
     pohon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 6 11h3l-2 4h10l-2-4h3L12 3Z"/><path d="M12 15v6M9 21h6"/></svg>'
   });
 
   const isiHalaman = document.getElementById('isi-halaman');
-  let pohonAktif = null;
 
   function esc(nilai) {
     const peta = {
@@ -110,7 +108,8 @@
         tampilkanTidakDitemukan(kodeMentah);
         return;
       }
-      tampilkanPohon(pohon);
+      const statusForm = await window.SIPohon.statusFormLaporServer(kode);
+      tampilkanPohon(pohon, statusForm);
     } catch (kesalahan) {
       if (kesalahan && kesalahan.kode === 'tidak-ditemukan') {
         tampilkanTidakDitemukan(kodeMentah);
@@ -172,15 +171,14 @@
     `;
   }
 
-  function tampilkanPohon(pohon) {
-    pohonAktif = pohon;
+  function tampilkanPohon(pohon, statusForm) {
     document.title = pohon.id + ' ' + pohon.nama + ' — Sistem Informasi Pohon Perkotaan';
 
-    // Data dari server sudah memuat progres (camelCase dari data.js).
-    // Pohon contoh lokal tetap memakai pembacaan laporan localStorage.
-    const laporanAktif = Object.prototype.hasOwnProperty.call(pohon, 'progres')
-      ? pohon.progres
-      : window.SIPohon.laporanBerjalan(pohon.id);
+    // Progres datang dari RPC progres_pohon lewat data.js (camelCase).
+    const laporanAktif = pohon.progres || null;
+    const keadaanForm = statusForm && typeof statusForm === 'object'
+      ? statusForm
+      : { terbuka: true, alasan: null, menunggu: 0 };
     const status = statusTampil(pohon, laporanAktif);
     const statusKelas = kelasStatus(status);
     const labelStatus = window.SIPohon.LABEL_STATUS[status] || 'Status tidak dikenal';
@@ -207,7 +205,7 @@
         ${akordeonRiwayat(pohon)}
       </section>
 
-      ${bagianLaporHtml(pohon, laporanAktif)}
+      ${bagianLaporHtml(pohon, laporanAktif, keadaanForm)}
     `;
 
     pasangFormLaporan(pohon);
@@ -323,64 +321,20 @@
     `;
   }
 
+  // Penanda progres dipakai bersama halaman Cek Laporan (js/progres.js).
   function progresHtml(laporan) {
-    if (!laporan) return '';
-
-    const tahap = Math.min(5, Math.max(1, Number(laporan.tahap) || 1));
-    const labelProgres = window.SIPohon.LABEL_PROGRES;
-    const lebarGaris = (tahap - 1) * 20;
-
-    const langkah = labelProgres.map((label, indeks) => {
-      const nomor = indeks + 1;
-      let kelas = '';
-      let isi = String(nomor);
-      let keterangan = '';
-
-      if (nomor < tahap) {
-        kelas = ' selesai';
-        isi = IKON.centang;
-        keterangan = '<span class="sr-only"> (selesai)</span>';
-      } else if (nomor === tahap) {
-        kelas = ' sekarang';
-        keterangan = '<span class="sr-only"> (tahap saat ini)</span>';
-      }
-
-      return `
-        <li class="progres-langkah${kelas}"${nomor === tahap ? ' aria-current="step"' : ''}>
-          <span class="progres-lingkaran" aria-hidden="true">${isi}</span>
-          <span class="progres-label">${esc(label)}${keterangan}</span>
-        </li>
-      `;
-    }).join('');
-
-    const tahapTeks = window.SIPohon.labelTahapLengkap(tahap, laporan.subTahap);
-    const perkiraan = window.SIPohon.perkiraanSelesai(laporan);
-    const tim = laporan.tim
-      ? `<p>Tim lapangan: <strong>${esc(laporan.tim)}</strong></p>`
+    return window.SIPohonUI && window.SIPohonUI.progresHtml
+      ? window.SIPohonUI.progresHtml(laporan)
       : '';
-    // RPC progres_pohon tidak mengirim kode laporan.
-    const kodeLaporan = laporan.id || 'Laporan berjalan';
-
-    return `
-      <div class="progres-pohon">
-        <div class="progres-kepala">
-          <p class="progres-judul">Progres perawatan</p>
-          <p class="progres-kode">${esc(kodeLaporan)}</p>
-        </div>
-        <ol class="progres-daftar" style="--progres-lebar: ${lebarGaris}%" aria-label="Progres perawatan ${esc(kodeLaporan)}">
-          ${langkah}
-        </ol>
-        <div class="progres-keterangan">
-          <p>Tahap saat ini: <strong>${esc(tahapTeks)}</strong></p>
-          <p>Perkiraan selesai: <strong>${esc(perkiraan)}</strong></p>
-          ${tim}
-        </div>
-      </div>
-    `;
   }
 
-  function bagianLaporHtml(pohon, laporanAktif) {
-    if (sedangDikerjakan(pohon, laporanAktif)) {
+  function bagianLaporHtml(pohon, laporanAktif, statusForm) {
+    const ditutup = Boolean(statusForm && statusForm.terbuka === false);
+    const alasan = ditutup ? statusForm.alasan : null;
+
+    // status_form_lapor dari database yang menentukan; pengecekan lokal hanya
+    // cadangan bila RPC belum tersedia.
+    if (alasan === 'sedang_ditangani' || (!ditutup && sedangDikerjakan(pohon, laporanAktif))) {
       const laporan = laporanAktif;
       const rincian = [];
       if (laporan && laporan.subTahap) {
@@ -401,11 +355,21 @@
       `;
     }
 
+    if (alasan === 'penuh') {
+      return `
+        <section class="bagian kartu kartu-isi" aria-labelledby="judul-lapor">
+          <h2 id="judul-lapor">Laporkan Masalah Pohon Ini</h2>
+          <div class="pesan pesan-info" role="status">
+            Sudah ada beberapa laporan menunggu untuk pohon ini. Petugas akan segera memeriksanya.
+          </div>
+        </section>
+      `;
+    }
+
     return `
       <section class="bagian kartu kartu-isi" aria-labelledby="judul-lapor">
         <h2 id="judul-lapor">Laporkan Masalah Pohon Ini</h2>
         <p class="teks-redup">Laporan Anda bersifat anonim dan tanpa perlu login untuk kenyamanan warga.</p>
-        <p class="pesan pesan-sukses" id="pesan-sukses" role="status" tabindex="-1" hidden></p>
 
         <form id="form-laporan" class="form-laporan" novalidate>
           <div class="form-grup">
@@ -461,10 +425,10 @@
     const kotakUnggah = document.getElementById('kotak-unggah');
     const pratinjau = document.getElementById('pratinjau');
     const gambarPratinjau = document.getElementById('gambar-pratinjau');
-    const pesanSukses = document.getElementById('pesan-sukses');
 
     let fotoData = null;
     let fotoSedangDiproses = false;
+    let sedangMengirim = false;
 
     function tampilkanPesan(elemen, pesan) {
       if (!elemen) return;
@@ -556,8 +520,10 @@
       }
     });
 
-    form.addEventListener('submit', (peristiwa) => {
+    form.addEventListener('submit', async (peristiwa) => {
       peristiwa.preventDefault();
+      if (sedangMengirim) return;
+
       sembunyikanPesan(errorDeskripsi, errorFoto, errorUmum);
       tandaiSalah(areaDeskripsi, false);
 
@@ -587,46 +553,108 @@
         return;
       }
 
+      sedangMengirim = true;
       tombolKirim.disabled = true;
       tombolKirim.textContent = 'Mengirim...';
 
-      const hasil = window.SIPohon.tambahLaporan({
-        idPohon: pohon.id,
-        deskripsi,
-        foto: fotoData
-      });
-
-      tombolKirim.disabled = false;
-      tombolKirim.textContent = 'Kirim Laporan';
-
-      if (!hasil.ok) {
-        tampilkanPesan(errorUmum, hasil.pesan || 'Laporan gagal dikirim. Coba lagi.');
-        return;
+      try {
+        const hasil = await window.SIPohon.kirimLaporanServer({
+          idPohon: pohon.id,
+          deskripsi,
+          fotoDataUrl: fotoData
+        });
+        tampilkanLayarSukses(form, hasil);
+      } catch (kesalahan) {
+        tampilkanPesan(
+          errorUmum,
+          (kesalahan && (kesalahan.pesan || kesalahan.message)) || 'Laporan gagal dikirim. Coba lagi.'
+        );
+      } finally {
+        sedangMengirim = false;
+        tombolKirim.disabled = false;
+        tombolKirim.textContent = 'Kirim Laporan';
       }
-
-      const pohonTerbaru = window.SIPohon.getPohon(pohon.id);
-      const badge = document.getElementById('badge-status');
-      if (pohonTerbaru && badge) {
-        badge.className = 'badge badge-' + kelasStatus(pohonTerbaru.status);
-        badge.textContent = window.SIPohon.LABEL_STATUS[pohonTerbaru.status] || '';
-        pohonAktif = pohonTerbaru;
-      }
-
-      const wadahProgres = document.getElementById('wadah-progres');
-      if (wadahProgres) wadahProgres.innerHTML = progresHtml(hasil.laporan);
-
-      form.reset();
-      bersihkanFoto();
-      perbaruiPenghitung();
-      sembunyikanPesan(errorDeskripsi, errorFoto, errorUmum);
-      tandaiSalah(areaDeskripsi, false);
-
-      pesanSukses.textContent = 'Laporan ' + hasil.laporan.id +
-        ' berhasil dikirim dan akan diverifikasi petugas DLH.' +
-        (hasil.sementara ? ' Catatan: penyimpanan browser tidak tersedia, jadi data hanya bertahan selama halaman ini terbuka.' : '');
-      pesanSukses.hidden = false;
-      pesanSukses.focus();
     });
+  }
+
+  function tampilkanLayarSukses(form, hasil) {
+    const bagian = form.closest('section') || form.parentElement;
+    if (!bagian) return;
+    const kode = String(hasil.kode || '').toUpperCase();
+    const sandi = String(hasil.sandi || '').toUpperCase();
+    const tautanCek = 'cek.html?kode=' + encodeURIComponent(kode);
+
+    // Kode dan sandi hanya berada di layar ini; tidak disimpan atau dimasukkan URL.
+    bagian.innerHTML = `
+      <h2 id="judul-lapor">Laporan Berhasil Dikirim</h2>
+      <div class="lapor-sukses" id="layar-sukses" role="status" tabindex="-1">
+        <p class="pesan pesan-sukses">Laporan Anda berhasil dikirim dan akan diverifikasi petugas DLH.</p>
+        <div class="lapor-kode">
+          <p class="lapor-kode-label">ID Laporan</p>
+          <p class="lapor-kode-nilai" id="kode-laporan">${esc(kode)}</p>
+          <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-salin-kode">Salin</button>
+        </div>
+        <div class="lapor-kode">
+          <p class="lapor-kode-label">Sandi Laporan</p>
+          <p class="lapor-kode-nilai lapor-kode-sandi" id="sandi-laporan">${esc(sandi)}</p>
+          <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-salin-sandi">Salin</button>
+        </div>
+        <p class="peringatan-sandi">Simpan sekarang. Sandi hanya tampil sekali dan tidak bisa dipulihkan.</p>
+        <button class="tombol tombol-utama tombol-blok" type="button" id="tombol-salin-tautan">Salin tautan cek</button>
+        <p class="bantuan teks-tengah">Tautan berisi ID Laporan saja. Sandi tetap diketik di halaman Cek Laporan.</p>
+      </div>
+    `;
+
+    const layar = document.getElementById('layar-sukses');
+    if (layar) layar.focus();
+
+    pasangTombolSalin('tombol-salin-kode', kode);
+    pasangTombolSalin('tombol-salin-sandi', sandi);
+    pasangTombolSalin('tombol-salin-tautan', tautanCek);
+  }
+
+  function pasangTombolSalin(idTombol, teks) {
+    const tombol = document.getElementById(idTombol);
+    if (!tombol) return;
+    const labelAwal = tombol.textContent;
+    let pengaturWaktu = null;
+
+    tombol.addEventListener('click', async () => {
+      let berhasil = false;
+      try {
+        berhasil = await salinTeks(teks);
+      } catch (kesalahan) {
+        berhasil = false;
+      }
+      tombol.textContent = berhasil ? 'Tersalin' : 'Gagal menyalin';
+      if (pengaturWaktu) window.clearTimeout(pengaturWaktu);
+      pengaturWaktu = window.setTimeout(() => {
+        tombol.textContent = labelAwal;
+      }, 1800);
+    });
+  }
+
+  async function salinTeks(teks) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(teks);
+      return true;
+    }
+    const area = document.createElement('textarea');
+    area.value = teks;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let berhasil = false;
+    try {
+      berhasil = document.execCommand('copy');
+    } catch (kesalahan) {
+      berhasil = false;
+    }
+    document.body.removeChild(area);
+    return berhasil;
   }
 
   function kompresFoto(berkas) {

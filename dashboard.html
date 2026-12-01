@@ -10,12 +10,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="halaman-dashboard">
   <a class="lewati-ke-konten" href="#isi-dasbor">Lewati ke konten utama</a>
 
-  <div class="tata-letak-dasbor">
+  <!-- Isi dashboard disembunyikan sampai sesi petugas selesai dicek. -->
+  <div class="tata-letak-dasbor" id="tata-letak-dasbor" hidden>
     <aside class="sidebar" id="sidebar-dasbor" aria-label="Navigasi dashboard">
       <a class="sidebar-merek" href="index.html" aria-label="Buka halaman publik Sistem Informasi Pohon Perkotaan">
         <img class="logo-dlh" src="assets/DLHLog.png" alt="Logo DLH" width="38" height="38">
@@ -41,6 +43,14 @@
             <path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10"></path>
           </svg>
           <span>Data Pohon</span>
+        </button>
+        <button class="menu-dasbor" type="button" data-tampilan="jenis-pohon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 20V9"></path>
+            <path d="M12 14c-2.8 0-5-1.8-5-4.2C7 7 9 5 12 4c3 1 5 3 5 5.8 0 2.4-2.2 4.2-5 4.2Z"></path>
+            <path d="M8 20h8"></path>
+          </svg>
+          <span>Jenis Pohon</span>
         </button>
         <button class="menu-dasbor" type="button" data-tampilan="laporan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -68,7 +78,7 @@
 
       <div class="sidebar-kaki">
         <p class="sidebar-catatan">Dinas Lingkungan Hidup<br>Kota Yogyakarta</p>
-        <button class="tombol-reset-data" id="tombol-reset-data" type="button">
+        <button class="tombol-reset-data" id="tombol-reset-data" type="button" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M4 5v5h5"></path>
             <path d="M5.5 14a7 7 0 1 0 1.2-7.5L4 10"></path>
@@ -107,18 +117,41 @@
         <div class="profil-dasbor">
           <img class="profile" src="assets/Profile.jpg" alt="Profile" width="38" height="38">
           <span class="profil-teks">
-            <span class="profil-nama">Dasraman</span>
-            <span class="profil-zona">Zone 1 - Malioboro/Gondomanan</span>
+            <span class="profil-nama" id="profil-email"></span>
+            <span class="profil-zona">Zone 1 - Alun-Alun Denggung, Sleman</span>
           </span>
         </div>
+
+        <button class="tombol tombol-sekunder tombol-kecil" id="tombol-keluar" type="button" aria-label="Keluar dari dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M10 4.5H6.5A2.5 2.5 0 0 0 4 7v10a2.5 2.5 0 0 0 2.5 2.5H10"></path>
+            <path d="M14 8.5 17.5 12 14 15.5M17.5 12H9"></path>
+          </svg>
+          Keluar
+        </button>
       </header>
 
       <main class="isi-dasbor" id="isi-dasbor">
+        <div class="status-pemuatan" id="status-pemuatan" role="status" aria-live="polite">Memuat data dari Supabase…</div>
+
+        <div class="kartu pemuatan-dasbor" id="pemuatan-dasbor">
+          <div class="kartu-isi">
+            <div class="pemuatan-baris pemuatan-baris-pendek"></div>
+            <div class="pemuatan-baris pemuatan-baris-panjang"></div>
+            <div class="pemuatan-kotak">
+              <div class="pemuatan-baris"></div>
+              <div class="pemuatan-baris pemuatan-baris-sedang"></div>
+              <div class="pemuatan-baris pemuatan-baris-pendek"></div>
+            </div>
+            <button class="tombol tombol-sekunder tombol-kecil" id="tombol-coba-lagi" type="button" hidden>Coba muat ulang</button>
+          </div>
+        </div>
+
         <section class="tampilan" id="tampilan-dashboard" aria-labelledby="judul-dasbor">
           <div class="kepala-dasbor">
             <div>
               <p class="eyebrow-dasbor">Dashboard</p>
-              <h1 class="judul-dasbor" id="judul-dasbor">Kawasan Taman Malioboro</h1>
+              <h1 class="judul-dasbor" id="judul-dasbor">Kawasan Taman Denggung</h1>
               <p class="sub-dasbor">Pantau kondisi pohon, lokasi, dan laporan warga.</p>
             </div>
           </div>
@@ -185,7 +218,7 @@
             <section class="kartu kartu-peta" aria-labelledby="judul-peta">
               <div class="kepala-kartu">
                 <div>
-                  <h2 class="judul-kartu" id="judul-peta">Peta Lokasi Pohon - Kawasan Taman Malioboro</h2>
+                  <h2 class="judul-kartu" id="judul-peta">Peta Lokasi Pohon - Kawasan Taman Denggung</h2>
                   <p class="sub-kartu">Klik pin untuk melihat detail pohon, atau cari ID untuk menyorotnya.</p>
                 </div>
                 <span class="penanda-jumlah" id="jumlah-pin">0 pohon</span>
@@ -199,74 +232,15 @@
               </div>
 
               <div class="alat-peta">
-                <span class="petunjuk-zoom">Roda mouse atau cubit untuk zoom</span>
-                <div class="tombol-zoom-grup" role="group" aria-label="Kontrol zoom peta">
-                  <button class="tombol tombol-sekunder tombol-kecil tombol-zoom-peta" id="zoom-keluar" type="button" aria-label="Perkecil peta" title="Perkecil peta">−</button>
-                  <button class="tombol tombol-sekunder tombol-kecil tombol-zoom-peta" id="zoom-masuk" type="button" aria-label="Perbesar peta" title="Perbesar peta">+</button>
-                  <button class="tombol tombol-sekunder tombol-kecil tombol-zoom-reset" id="zoom-reset" type="button" aria-label="Reset tampilan peta" title="Reset tampilan peta">Reset tampilan</button>
+                <span class="petunjuk-zoom">Geser peta, zoom dengan roda mouse atau cubit. Atribusi OpenStreetMap tampil di peta.</span>
+                <div class="tombol-zoom-grup" role="group" aria-label="Kontrol tampilan peta">
+                  <button class="tombol tombol-sekunder tombol-kecil tombol-zoom-reset" id="zoom-reset" type="button" aria-label="Reset tampilan peta" title="Kembali ke tampilan seluruh pohon">Reset tampilan</button>
                 </div>
                 <p class="sr-only" id="status-zoom-peta" aria-live="polite"></p>
               </div>
 
               <div class="bingkai-peta">
-                <svg class="peta-svg" id="peta-pohon" viewBox="0 0 1000 640" role="group" aria-label="Peta lokasi pohon di Kawasan Taman Malioboro">
-                  <rect width="1000" height="640" fill="#EEF3EA"></rect>
-
-                  <g aria-hidden="true">
-                    <path d="M40 40h520a24 24 0 0 1 24 24v220H40z" fill="#E3EFDD"></path>
-                    <path d="M660 360h300v240H660z" fill="#E3EFDD"></path>
-                    <path d="M60 490h280v110H60z" fill="#E7F1E1"></path>
-                    <rect x="490" y="229" width="235" height="132" rx="18" fill="#DCEFD5" stroke="#B7D3AD" stroke-width="2"></rect>
-
-                    <g fill="#EDEEE8" stroke="#E0E3DB" stroke-width="2">
-                      <rect x="86" y="76" width="132" height="94" rx="8"></rect>
-                      <rect x="244" y="88" width="122" height="82" rx="8"></rect>
-                      <rect x="86" y="230" width="120" height="92" rx="8"></rect>
-                      <rect x="240" y="238" width="128" height="84" rx="8"></rect>
-                      <rect x="600" y="80" width="116" height="92" rx="8"></rect>
-                      <rect x="786" y="84" width="132" height="96" rx="8"></rect>
-                      <rect x="790" y="238" width="140" height="88" rx="8"></rect>
-                      <rect x="92" y="452" width="142" height="104" rx="8"></rect>
-                      <rect x="320" y="452" width="128" height="104" rx="8"></rect>
-                      <rect x="560" y="452" width="122" height="104" rx="8"></rect>
-                      <rect x="792" y="452" width="138" height="104" rx="8"></rect>
-                    </g>
-
-                    <g fill="none" stroke-linecap="round">
-                      <path d="M-20 210h1040" stroke="#DCE2D8" stroke-width="36"></path>
-                      <path d="M-20 210h1040" stroke="#FFFFFF" stroke-width="28"></path>
-                      <path d="M-20 390h1040" stroke="#DCE2D8" stroke-width="58"></path>
-                      <path d="M-20 390h1040" stroke="#FFFFFF" stroke-width="48"></path>
-                      <path d="M450-20v680" stroke="#DCE2D8" stroke-width="66"></path>
-                      <path d="M450-20v680" stroke="#FFFFFF" stroke-width="56"></path>
-                      <path d="M750-20v680" stroke="#DCE2D8" stroke-width="38"></path>
-                      <path d="M750-20v680" stroke="#FFFFFF" stroke-width="30"></path>
-                      <path d="M-20 510h1040" stroke="#DCE2D8" stroke-width="38"></path>
-                      <path d="M-20 510h1040" stroke="#FFFFFF" stroke-width="30"></path>
-                      <path d="M0 640 220 0" stroke="#DCE2D8" stroke-width="30"></path>
-                      <path d="M0 640 220 0" stroke="#F7F9F5" stroke-width="22"></path>
-                    </g>
-
-                    <g class="peta-jalan-label" fill="#98A49B">
-                      <text x="58" y="292">Jl. Pajeksan</text>
-                      <text x="545" y="502">Jl. Bhayangkara</text>
-                      <text x="770" y="200" transform="rotate(-90 770 200)">Jl. Gandekan</text>
-                      <text x="432" y="590" transform="rotate(-90 432 590)">Jl. Malioboro</text>
-                    </g>
-
-                    <text class="peta-taman-label" id="label-taman-peta" x="500" y="247">Taman Malioboro</text>
-
-                    <g transform="translate(936 62)" fill="#A8B2A9">
-                      <circle r="24" fill="#FFFFFF" stroke="#E0E5DD" stroke-width="2"></circle>
-                      <path d="M0-14 6 6 0 2-6 6Z" fill="#2D5A27"></path>
-                      <text x="0" y="20" text-anchor="middle" font-size="11" font-weight="700">U</text>
-                    </g>
-                  </g>
-
-                  <g id="lapisan-pin"></g>
-                  <g id="lapisan-label" pointer-events="none"></g>
-                  <g id="lapisan-pilih" pointer-events="none"></g>
-                </svg>
+                <div class="peta-leaflet" id="peta-pohon" role="group" aria-label="Peta lokasi pohon di Kawasan Taman Denggung"></div>
               </div>
             </section>
 
@@ -291,7 +265,7 @@
               <div>
                 <p class="eyebrow-dasbor">Data Pohon</p>
                 <h1 class="judul-dasbor" id="judul-data-pohon-halaman">Data Pohon Kawasan</h1>
-                <p class="sub-dasbor">Kelola data seluruh pohon dan tentukan letaknya di peta. Klik peta saat menambah atau mengubah pohon.</p>
+                <p class="sub-dasbor">Lihat seluruh pohon dan lokasinya pada peta. Fitur pengelolaan data akan segera tersedia.</p>
               </div>
             </div>
             <div class="slot-peta-data" id="slot-peta-data"></div>
@@ -300,7 +274,7 @@
             <div class="kepala-kartu">
               <div>
                 <h2 class="judul-kartu" id="judul-data-pohon">Data Pohon</h2>
-                <p class="sub-kartu">Cari, saring, lalu kelola data seluruh pohon kawasan.</p>
+                <p class="sub-kartu">Cari dan saring data seluruh pohon kawasan.</p>
               </div>
               <span class="penanda-jumlah" id="jumlah-tabel-pohon">0 pohon</span>
             </div>
@@ -334,12 +308,14 @@
                 </select>
               </div>
 
-              <button class="tombol tombol-utama tombol-kecil tombol-tambah-tabel" id="tombol-tambah-pohon-tabel" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
-                  <path d="M12 5v14M5 12h14"></path>
-                </svg>
-                Tambah Pohon
-              </button>
+              <div class="tambah-tabel-grup">
+                <button class="tombol tombol-utama tombol-kecil tombol-tambah-tabel" id="tombol-tambah-pohon-tabel" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                  Tambah Pohon
+                </button>
+              </div>
             </div>
 
             <p class="sr-only" id="status-tabel-pohon" aria-live="polite"></p>
@@ -364,12 +340,72 @@
           </section>
         </section>
 
+        <section class="tampilan" id="tampilan-jenis-pohon" hidden aria-labelledby="judul-jenis-pohon-halaman">
+          <div class="kepala-dasbor">
+            <div>
+              <p class="eyebrow-dasbor">Jenis Pohon</p>
+              <h1 class="judul-dasbor" id="judul-jenis-pohon-halaman">Data Jenis Pohon</h1>
+              <p class="sub-dasbor">Kelola jenis pohon yang dapat dipilih saat menambah atau mengubah data pohon.</p>
+            </div>
+          </div>
+
+          <section class="kartu kartu-data-pohon" aria-labelledby="judul-jenis-pohon">
+            <div class="kepala-kartu">
+              <div>
+                <h2 class="judul-kartu" id="judul-jenis-pohon">Jenis Pohon</h2>
+                <p class="sub-kartu">Cari, tambah, ubah, atau hapus jenis pohon.</p>
+              </div>
+              <span class="penanda-jumlah" id="jumlah-tabel-jenis">0 jenis</span>
+            </div>
+
+            <div class="alat-data-pohon">
+              <form class="cari-data-pohon" id="form-cari-jenis" role="search" novalidate>
+                <label class="sr-only" for="cari-tabel-jenis">Cari nama atau nama Latin jenis pohon</label>
+                <span class="ikon-cari-dasbor" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m16.2 16.2 4.3 4.3"></path>
+                  </svg>
+                </span>
+                <input class="kontrol kontrol-cari" id="cari-tabel-jenis" name="cari" type="search" placeholder="Cari nama atau nama Latin" autocomplete="off" spellcheck="false">
+              </form>
+
+              <div class="tambah-tabel-grup">
+                <button class="tombol tombol-utama tombol-kecil tombol-tambah-tabel" id="tombol-tambah-jenis" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                  Tambah Jenis
+                </button>
+              </div>
+            </div>
+
+            <p class="sr-only" id="status-tabel-jenis" aria-live="polite"></p>
+
+            <div class="tabel-gulir" role="region" aria-label="Tabel jenis pohon" tabindex="0">
+              <table class="tabel-pohon">
+                <caption class="sr-only">Daftar jenis pohon beserta nama Latin, bentuk tajuk, jumlah pohon pemakai, dan aksi.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Nama</th>
+                    <th scope="col">Nama Latin</th>
+                    <th scope="col">Bentuk Tajuk</th>
+                    <th scope="col">Pohon Pemakai</th>
+                    <th scope="col" class="kolom-aksi">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="isi-tabel-jenis"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
         <section class="tampilan" id="tampilan-laporan" hidden aria-labelledby="judul-laporan-lengkap">
           <div class="kepala-dasbor">
             <div>
               <p class="eyebrow-dasbor">Daftar Laporan Warga</p>
               <h1 class="judul-dasbor" id="judul-laporan-lengkap">Laporan Warga</h1>
-              <p class="sub-dasbor">Tinjau laporan anonim lalu jalankan alur penanganan sampai selesai.</p>
+              <p class="sub-dasbor">Tinjau laporan anonim dari warga dan lanjutkan penanganannya sesuai tahap.</p>
             </div>
             <p class="penanda-data"><span class="titik-data" aria-hidden="true"></span><span id="ringkasan-laporan">0 laporan</span></p>
           </div>
@@ -377,6 +413,173 @@
           <div class="kartu kartu-daftar-laporan">
             <div class="kartu-isi kartu-isi-laporan daftar-laporan daftar-laporan-lengkap" id="daftar-laporan-lengkap" aria-live="polite"></div>
           </div>
+        </section>
+
+        <section class="tampilan" id="tampilan-jadwal" hidden aria-labelledby="judul-jadwal-halaman">
+          <div class="kepala-dasbor">
+            <div>
+              <p class="eyebrow-dasbor">Jadwal Pemeliharaan</p>
+              <h1 class="judul-dasbor" id="judul-jadwal-halaman">Jadwal Pemeliharaan</h1>
+              <p class="sub-dasbor">Pantau jadwal pemangkasan dan catat pekerjaan rutin pohon.</p>
+            </div>
+          </div>
+
+          <section class="kartu kartu-data-pohon" aria-labelledby="judul-jadwal-pangkas">
+            <div class="kepala-kartu">
+              <div>
+                <h2 class="judul-kartu" id="judul-jadwal-pangkas">Jadwal Pemangkasan</h2>
+                <p class="sub-kartu">Urut berdasarkan jadwal terdekat. Pohon tanpa jadwal ditampilkan di bagian bawah.</p>
+              </div>
+              <span class="penanda-jumlah" id="jumlah-jadwal-pangkas">0 pohon</span>
+            </div>
+
+            <div class="alat-data-pohon">
+              <form class="cari-data-pohon" id="form-cari-jadwal" role="search" novalidate>
+                <label class="sr-only" for="cari-jadwal">Cari kode atau jenis pohon</label>
+                <span class="ikon-cari-dasbor" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m16.2 16.2 4.3 4.3"></path>
+                  </svg>
+                </span>
+                <input class="kontrol kontrol-cari" id="cari-jadwal" name="cari" type="search" placeholder="Cari kode atau jenis pohon" autocomplete="off" spellcheck="false">
+              </form>
+              <div class="filter-data-pohon">
+                <label class="sr-only" for="filter-jadwal">Filter jadwal</label>
+                <select class="pilihan pilihan-filter" id="filter-jadwal">
+                  <option value="">Semua</option>
+                  <option value="terlambat">Terlambat</option>
+                  <option value="bulan-ini">Bulan ini</option>
+                  <option value="mendatang">Mendatang</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="tabel-gulir" role="region" aria-label="Tabel jadwal pemangkasan" tabindex="0">
+              <table class="tabel-pohon">
+                <caption class="sr-only">Daftar jadwal pemangkasan pohon.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kode</th>
+                    <th scope="col">Nama Jenis</th>
+                    <th scope="col">Lokasi</th>
+                    <th scope="col">Jadwal</th>
+                    <th scope="col">Keterangan</th>
+                    <th scope="col" class="kolom-aksi">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="isi-tabel-jadwal"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="kartu kartu-data-pohon" aria-labelledby="judul-catatan-rutin">
+            <div class="kepala-kartu">
+              <div>
+                <h2 class="judul-kartu" id="judul-catatan-rutin">Catatan Pekerjaan Rutin</h2>
+                <p class="sub-kartu">Catat pekerjaan manual dan lihat riwayat terbaru.</p>
+              </div>
+            </div>
+
+            <div class="kartu-isi">
+              <form id="form-catatan-rutin" novalidate>
+                <div class="form-pohon-grid">
+                  <div class="form-grup">
+                    <label class="label-form" for="input-pohon-catatan">Pohon <span class="tanda-wajib" aria-hidden="true">*</span></label>
+                    <input class="kontrol" id="input-cari-pohon-catatan" type="search" placeholder="Cari kode atau jenis pohon" autocomplete="off" spellcheck="false" aria-label="Cari pohon untuk catatan">
+                    <select class="pilihan" id="input-pohon-catatan" name="pohonId" required aria-required="true" aria-describedby="error-pohon-catatan" style="margin-top:8px">
+                      <option value="">Pilih pohon</option>
+                    </select>
+                    <p class="pesan-error" id="error-pohon-catatan" role="alert" hidden></p>
+                  </div>
+
+                  <div class="form-grup">
+                    <label class="label-form" for="input-jenis-pekerjaan-catatan">Jenis pekerjaan <span class="tanda-wajib" aria-hidden="true">*</span></label>
+                    <select class="pilihan" id="input-jenis-pekerjaan-catatan" name="jenisPekerjaan" required aria-required="true" aria-describedby="error-jenis-pekerjaan-catatan">
+                      <option value="">Pilih jenis pekerjaan</option>
+                      <option value="Pemangkasan">Pemangkasan</option>
+                      <option value="Pemeriksaan kesehatan">Pemeriksaan kesehatan</option>
+                      <option value="Pembersihan">Pembersihan</option>
+                      <option value="Penyiraman">Penyiraman</option>
+                      <option value="Pemupukan">Pemupukan</option>
+                      <option value="Penanganan hama">Penanganan hama</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                    <p class="pesan-error" id="error-jenis-pekerjaan-catatan" role="alert" hidden></p>
+                  </div>
+
+                  <div class="form-grup">
+                    <label class="label-form" for="input-tanggal-catatan">Tanggal <span class="tanda-wajib" aria-hidden="true">*</span></label>
+                    <input class="kontrol" id="input-tanggal-catatan" name="tanggal" type="date" required aria-required="true" aria-describedby="error-tanggal-catatan">
+                    <p class="pesan-error" id="error-tanggal-catatan" role="alert" hidden></p>
+                  </div>
+
+                  <div class="form-grup">
+                    <label class="label-form" for="input-oleh-catatan">Dikerjakan oleh <span class="tanda-wajib" aria-hidden="true">*</span></label>
+                    <select class="pilihan" id="input-oleh-catatan" name="oleh" required aria-required="true" aria-describedby="error-oleh-catatan">
+                      <option value="">Pilih tim</option>
+                      <option value="Tim Pemangkasan A">Tim Pemangkasan A</option>
+                      <option value="Tim Pemangkasan B">Tim Pemangkasan B</option>
+                      <option value="Tim Survei &amp; Perawatan">Tim Survei &amp; Perawatan</option>
+                    </select>
+                    <p class="pesan-error" id="error-oleh-catatan" role="alert" hidden></p>
+                  </div>
+
+                  <div class="form-grup" id="grup-jadwal-berikutnya" hidden>
+                    <label class="label-form" for="input-jadwal-berikutnya">Jadwal pemangkasan berikutnya (opsional)</label>
+                    <input class="kontrol" id="input-jadwal-berikutnya" name="jadwalPangkasBerikutnya" type="date" aria-describedby="bantuan-jadwal-berikutnya error-jadwal-berikutnya-catatan">
+                    <p class="bantuan" id="bantuan-jadwal-berikutnya">Jika diisi, jadwal pemangkasan pohon ini akan diperbarui.</p>
+                    <p class="pesan-error" id="error-jadwal-berikutnya-catatan" role="alert" hidden></p>
+                  </div>
+                </div>
+
+                <div class="form-grup">
+                  <label class="label-form" for="input-keterangan-catatan">Catatan <span class="tanda-wajib" aria-hidden="true">*</span></label>
+                  <textarea class="area-teks" id="input-keterangan-catatan" name="keterangan" maxlength="300" rows="3" required aria-required="true" aria-describedby="hitung-keterangan-catatan bantuan-keterangan-catatan error-keterangan-catatan"></textarea>
+                  <p class="bantuan" id="bantuan-keterangan-catatan">Tampil di halaman publik, jangan tulis data pribadi.</p>
+                  <p class="bantuan" id="hitung-keterangan-catatan">0 / 300 karakter</p>
+                  <p class="pesan-error" id="error-keterangan-catatan" role="alert" hidden></p>
+                </div>
+
+                <p class="pesan-error" id="error-form-catatan" role="alert" hidden></p>
+
+                <div class="aksi-form" style="position:static;border-top:0;padding:0;margin-top:0">
+                  <button class="tombol tombol-utama" type="submit" id="simpan-catatan-rutin">Simpan Catatan</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="kepala-kartu" style="border-top:1px solid var(--garis)">
+              <div>
+                <h3 class="judul-kartu" style="font-size:1rem">Catatan Terbaru</h3>
+                <p class="sub-kartu">20 catatan terbaru dari semua sumber.</p>
+              </div>
+              <div class="filter-data-pohon">
+                <label class="sr-only" for="filter-pohon-catatan">Filter per pohon</label>
+                <select class="pilihan pilihan-filter" id="filter-pohon-catatan">
+                  <option value="">Semua pohon</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="tabel-gulir" role="region" aria-label="Tabel catatan pekerjaan" tabindex="0">
+              <table class="tabel-pohon">
+                <caption class="sr-only">Daftar catatan pekerjaan terbaru.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Pohon</th>
+                    <th scope="col">Jenis Pekerjaan</th>
+                    <th scope="col">Oleh</th>
+                    <th scope="col">Sumber</th>
+                    <th scope="col">Catatan</th>
+                    <th scope="col" class="kolom-aksi">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="isi-tabel-catatan"></tbody>
+              </table>
+            </div>
+          </section>
         </section>
 
         <section class="tampilan" id="tampilan-segera" hidden aria-labelledby="judul-segera">
@@ -421,38 +624,43 @@
           </div>
 
           <div class="form-grup">
-            <label class="label-form" for="input-nama-pohon">Nama pohon <span class="tanda-wajib" aria-hidden="true">*</span></label>
-            <input class="kontrol" id="input-nama-pohon" name="nama" type="text" required aria-required="true" aria-describedby="error-nama-pohon">
-            <p class="pesan-error" id="error-nama-pohon" role="alert" hidden></p>
-          </div>
-
-          <div class="form-grup">
-            <label class="label-form" for="input-latin-pohon">Nama Latin</label>
-            <input class="kontrol" id="input-latin-pohon" name="namaLatin" type="text" placeholder="Contoh: Swietenia mahagoni">
+            <div class="label-baris-aksi">
+              <label class="label-form" for="input-jenis-pohon">Jenis pohon <span class="tanda-wajib" aria-hidden="true">*</span></label>
+              <button class="tombol-teks-kecil" type="button" id="tombol-jenis-baru-dari-pohon">+ Jenis baru</button>
+            </div>
+            <select class="pilihan" id="input-jenis-pohon" name="jenisId" required aria-required="true" aria-describedby="bantuan-jenis-pohon error-jenis-pohon">
+              <option value="">Pilih jenis pohon</option>
+            </select>
+            <p class="bantuan" id="bantuan-jenis-pohon">Nama dan nama Latin mengikuti jenis yang dipilih.</p>
+            <p class="pesan-error" id="error-jenis-pohon" role="alert" hidden></p>
           </div>
 
           <div class="form-grup">
             <label class="label-form" for="input-usia-pohon">Estimasi usia (tahun)</label>
-            <input class="kontrol" id="input-usia-pohon" name="usia" type="number" min="0" step="1" inputmode="numeric" value="0">
+            <input class="kontrol" id="input-usia-pohon" name="usia" type="number" min="0" step="1" inputmode="numeric" value="0" aria-describedby="error-usia-pohon">
+            <p class="pesan-error" id="error-usia-pohon" role="alert" hidden></p>
           </div>
 
           <div class="form-grup">
             <label class="label-form" for="input-resapan-pohon">Daya resapan air</label>
-            <select class="pilihan" id="input-resapan-pohon" name="resapanTingkat">
-              <option value="Tinggi">Tinggi</option>
-              <option value="Sedang" selected>Sedang</option>
-              <option value="Rendah">Rendah</option>
+            <select class="pilihan" id="input-resapan-pohon" name="resapanTingkat" aria-describedby="error-resapan-pohon">
+              <option value="tinggi">Tinggi</option>
+              <option value="sedang" selected>Sedang</option>
+              <option value="rendah">Rendah</option>
             </select>
+            <p class="pesan-error" id="error-resapan-pohon" role="alert" hidden></p>
           </div>
 
           <div class="form-grup">
             <label class="label-form" for="input-liter-pohon">Perkiraan resapan (L/hari)</label>
-            <input class="kontrol" id="input-liter-pohon" name="resapanLiter" type="number" min="0" step="1" inputmode="numeric" value="0">
+            <input class="kontrol" id="input-liter-pohon" name="resapanLiter" type="number" min="0" step="1" inputmode="numeric" value="0" aria-describedby="error-liter-pohon">
+            <p class="pesan-error" id="error-liter-pohon" role="alert" hidden></p>
           </div>
 
           <div class="form-grup">
             <label class="label-form" for="input-pangkas-pohon">Jadwal pemangkasan</label>
-            <input class="kontrol" id="input-pangkas-pohon" name="jadwalPangkas" type="date">
+            <input class="kontrol" id="input-pangkas-pohon" name="jadwalPangkas" type="date" aria-describedby="error-pangkas-pohon">
+            <p class="pesan-error" id="error-pangkas-pohon" role="alert" hidden></p>
           </div>
 
           <div class="form-grup">
@@ -463,29 +671,34 @@
 
           <div class="form-grup">
             <label class="label-form" for="input-status-pohon">Status</label>
-            <select class="pilihan" id="input-status-pohon" name="status">
+            <select class="pilihan" id="input-status-pohon" name="status" aria-describedby="error-status-pohon">
               <option value="aman">Sehat &amp; Aman</option>
               <option value="perhatian">Perlu Perhatian</option>
               <option value="kritis">Kondisi Kritis</option>
-              <option value="dikerjakan">Sedang Dikerjakan</option>
+              <option value="dikerjakan" id="opsi-status-dikerjakan" hidden>Sedang Dikerjakan (dari alur laporan)</option>
             </select>
+            <p class="bantuan">Status "Sedang Dikerjakan" diatur otomatis oleh alur laporan.</p>
+            <p class="pesan-error" id="error-status-pohon" role="alert" hidden></p>
           </div>
 
           <div class="form-grup">
             <label class="label-form" for="input-lokasi-pohon">Lokasi</label>
-            <select class="pilihan" id="input-lokasi-pohon" name="lokasiTipe">
+            <select class="pilihan" id="input-lokasi-pohon" name="lokasiTipe" aria-describedby="error-lokasi-pohon">
               <option value="taman">Di dalam taman</option>
               <option value="jalan">Di jalan sekitar taman</option>
             </select>
+            <p class="pesan-error" id="error-lokasi-pohon" role="alert" hidden></p>
           </div>
         </div>
-        
-        <div class="form-posisi">
-          <p class="label-form">Posisi pin</p>
-          <p class="bantuan">Klik pada peta lokasi pohon untuk menaruh pin. Peta tetap bisa di-zoom dan digeser.</p>
-          <p class="posisi-nilai" id="status-posisi-pohon">Posisi belum dipilih.</p>
+
+        <div class="form-posisi" id="wadah-posisi-pohon">
+          <p class="label-form">Posisi pin <span class="tanda-wajib" aria-hidden="true">*</span></p>
+          <p class="bantuan">Klik tombol di bawah, lalu klik pada peta untuk menaruh pin. Peta tetap bisa di-zoom dan digeser.</p>
+          <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-pilih-posisi" aria-describedby="status-posisi-pohon error-posisi-pohon">Pilih posisi di peta</button>
+          <p class="posisi-nilai" id="status-posisi-pohon" aria-live="polite">Posisi belum dipilih.</p>
+          <p class="pesan-error" id="error-posisi-pohon" role="alert" hidden></p>
         </div>
-        
+
         <p class="pesan-error" id="error-form-pohon" role="alert" hidden></p>
 
         <div class="aksi-form">
@@ -494,6 +707,93 @@
         </div>
       </form>
     </dialog>
+
+  <dialog class="dialog-form-pohon" id="panel-form-jenis" aria-labelledby="judul-form-jenis">
+    <div class="dialog-form-kepala">
+      <div>
+        <h2 class="judul-kartu" id="judul-form-jenis">Tambah Jenis Pohon</h2>
+        <p class="sub-kartu" id="sub-form-jenis">Lengkapi data jenis pohon. Isi teks sebaiknya diverifikasi ke sumber terpercaya.</p>
+      </div>
+      <button class="panel-tutup" id="tutup-form-jenis" type="button" aria-label="Tutup form jenis pohon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="m6 6 12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+
+    <form class="form-pohon" id="form-jenis" novalidate>
+      <p class="bantuan" style="margin-bottom:12px">Isi teks harus diverifikasi ke sumber terpercaya.</p>
+      <div class="form-pohon-grid">
+        <div class="form-grup">
+          <label class="label-form" for="input-nama-jenis">Nama jenis <span class="tanda-wajib" aria-hidden="true">*</span></label>
+          <input class="kontrol" id="input-nama-jenis" name="nama" type="text" maxlength="60" required aria-required="true" aria-describedby="hitung-nama-jenis error-nama-jenis">
+          <p class="bantuan" id="hitung-nama-jenis">0 / 60 karakter</p>
+          <p class="pesan-error" id="error-nama-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-nama-latin-jenis">Nama Latin</label>
+          <input class="kontrol" id="input-nama-latin-jenis" name="namaLatin" type="text" maxlength="200" aria-describedby="error-nama-latin-jenis">
+          <p class="pesan-error" id="error-nama-latin-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-bentuk-tajuk-jenis">Bentuk tajuk <span class="tanda-wajib" aria-hidden="true">*</span></label>
+          <select class="pilihan" id="input-bentuk-tajuk-jenis" name="bentukTajuk" required aria-required="true" aria-describedby="bantuan-bentuk-tajuk error-bentuk-tajuk-jenis">
+            <option value="">Pilih bentuk tajuk</option>
+            <option value="bulat">Bulat — tajuk membulat</option>
+            <option value="kerucut">Kerucut — meruncing ke atas</option>
+            <option value="melebar">Melebar — menyebar melebar</option>
+            <option value="payung">Payung — seperti payung/rona lebar</option>
+          </select>
+          <p class="bantuan" id="bantuan-bentuk-tajuk">Bentuk tajuk dipakai untuk tampilan 3D di halaman publik.</p>
+          <p class="pesan-error" id="error-bentuk-tajuk-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-asal-jenis">Asal</label>
+          <textarea class="area-teks" id="input-asal-jenis" name="asal" maxlength="600" rows="3" aria-describedby="hitung-asal-jenis error-asal-jenis"></textarea>
+          <p class="bantuan" id="hitung-asal-jenis">0 / 600 karakter</p>
+          <p class="pesan-error" id="error-asal-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-ciri-jenis">Ciri</label>
+          <textarea class="area-teks" id="input-ciri-jenis" name="ciri" maxlength="600" rows="3" aria-describedby="hitung-ciri-jenis error-ciri-jenis"></textarea>
+          <p class="bantuan" id="hitung-ciri-jenis">0 / 600 karakter</p>
+          <p class="pesan-error" id="error-ciri-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-kegunaan-jenis">Kegunaan</label>
+          <textarea class="area-teks" id="input-kegunaan-jenis" name="kegunaan" maxlength="600" rows="3" aria-describedby="hitung-kegunaan-jenis error-kegunaan-jenis"></textarea>
+          <p class="bantuan" id="hitung-kegunaan-jenis">0 / 600 karakter</p>
+          <p class="pesan-error" id="error-kegunaan-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-perawatan-jenis">Perawatan</label>
+          <textarea class="area-teks" id="input-perawatan-jenis" name="perawatan" maxlength="600" rows="3" aria-describedby="hitung-perawatan-jenis error-perawatan-jenis"></textarea>
+          <p class="bantuan" id="hitung-perawatan-jenis">0 / 600 karakter</p>
+          <p class="pesan-error" id="error-perawatan-jenis" role="alert" hidden></p>
+        </div>
+
+        <div class="form-grup">
+          <label class="label-form" for="input-manfaat-lingkungan-jenis">Manfaat lingkungan</label>
+          <textarea class="area-teks" id="input-manfaat-lingkungan-jenis" name="manfaatLingkungan" maxlength="600" rows="3" aria-describedby="hitung-manfaat-lingkungan-jenis error-manfaat-lingkungan-jenis"></textarea>
+          <p class="bantuan" id="hitung-manfaat-lingkungan-jenis">0 / 600 karakter</p>
+          <p class="pesan-error" id="error-manfaat-lingkungan-jenis" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <p class="pesan-error" id="error-form-jenis" role="alert" hidden></p>
+
+      <div class="aksi-form">
+        <button class="tombol tombol-sekunder" type="button" id="batal-form-jenis">Batal</button>
+        <button class="tombol tombol-utama" type="submit" id="simpan-form-jenis">Simpan Jenis</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="panel-detail" id="dialog-pohon" aria-labelledby="judul-detail-pohon">
     <div class="panel-detail-isi">
@@ -514,7 +814,6 @@
         <button class="tombol tombol-sekunder" id="tombol-ubah-pohon" type="button">Ubah</button>
         <button class="tombol tombol-bahaya" id="tombol-hapus-pohon" type="button">Hapus</button>
       </div>
-      <p class="bantuan detail-catatan">Perubahan dari dashboard akan terlihat di halaman publik setelah halaman dimuat ulang.</p>
     </div>
   </dialog>
 
@@ -536,7 +835,131 @@
         <img id="detail-laporan-foto" alt="Foto laporan warga" width="640" height="420">
       </figure>
       <dl class="rincian-detail" id="detail-laporan-rincian"></dl>
+      <form class="form-catatan-laporan" id="form-catatan-laporan" novalidate>
+        <div class="form-grup">
+          <label class="label-form" for="catatan-pelapor">Catatan untuk pelapor</label>
+          <textarea class="area-teks" id="catatan-pelapor" name="catatanPelapor" maxlength="300" placeholder="Opsional"></textarea>
+          <p class="bantuan" id="bantuan-catatan-pelapor">Dibaca pelapor di halaman Cek Laporan. Jangan tulis data pribadi.</p>
+        </div>
+        <div class="form-grup">
+          <label class="label-form" for="perkiraan-selesai-laporan">Perkiraan selesai</label>
+          <input class="kontrol" id="perkiraan-selesai-laporan" name="perkiraanSelesai" type="date" aria-describedby="bantuan-perkiraan-selesai">
+          <p class="bantuan" id="bantuan-perkiraan-selesai">Opsional. Ditampilkan pada penanda progres pohon.</p>
+        </div>
+        <p class="pesan-error" id="error-catatan-laporan" role="alert" hidden></p>
+        <div class="aksi-form">
+          <button class="tombol tombol-utama tombol-kecil" id="simpan-catatan-laporan" type="submit" data-simpan-laporan>Simpan</button>
+        </div>
+      </form>
       <a class="tombol tombol-sekunder tombol-blok" id="detail-laporan-tautan" href="index.html">Buka Halaman Publik</a>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-selesai-laporan" aria-labelledby="judul-selesai-laporan">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="selesai-kode-laporan"></p>
+        <button class="panel-tutup" type="button" id="tutup-selesai-laporan" aria-label="Tutup tandai selesai">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-selesai-laporan">Tandai Selesai</h2>
+      <p class="bantuan">Catatan hasil tampil publik sebagai riwayat pohon. Jangan tulis data pribadi.</p>
+      <form id="form-selesai-laporan" novalidate>
+        <div class="form-grup">
+          <label class="label-form" for="catatan-hasil-laporan">Catatan hasil <span class="tanda-wajib" aria-hidden="true">*</span></label>
+          <textarea class="area-teks" id="catatan-hasil-laporan" name="catatanHasil" maxlength="300" required aria-describedby="bantuan-catatan-hasil penghitung-catatan-hasil error-selesai-laporan"></textarea>
+          <p class="bantuan" id="bantuan-catatan-hasil">Tulis hasil perawatan, bukan data pribadi.</p>
+          <p class="bantuan" id="penghitung-catatan-hasil" aria-live="polite">0 dari 300 karakter</p>
+          <p class="pesan-error" id="error-selesai-laporan" role="alert" hidden></p>
+        </div>
+        <div class="aksi-form">
+          <button class="tombol tombol-sekunder" type="button" id="batal-selesai-laporan">Batal</button>
+          <button class="tombol tombol-utama" type="submit" id="konfirmasi-selesai-laporan" data-simpan-laporan>Tandai Selesai</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-duplikat-laporan" aria-labelledby="judul-duplikat-laporan">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="duplikat-kode-laporan"></p>
+        <button class="panel-tutup" type="button" id="tutup-duplikat-laporan" aria-label="Tutup tandai duplikat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-duplikat-laporan">Tandai Duplikat</h2>
+      <form id="form-duplikat-laporan" novalidate>
+        <div class="form-grup">
+          <label class="label-form" for="laporan-utama-pilihan">Laporan utama</label>
+          <select class="pilihan" id="laporan-utama-pilihan" name="laporanUtamaId" aria-describedby="bantuan-laporan-utama"></select>
+          <p class="bantuan" id="bantuan-laporan-utama">Opsional. Pilih laporan aktif lain pada pohon yang sama agar pelapor mengikuti progresnya.</p>
+        </div>
+        <p class="pesan-error" id="error-duplikat-laporan" role="alert" hidden></p>
+        <div class="aksi-form">
+          <button class="tombol tombol-sekunder" type="button" id="batal-duplikat-laporan">Batal</button>
+          <button class="tombol tombol-utama" type="submit" id="konfirmasi-duplikat-laporan" data-simpan-laporan>Tandai Duplikat</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-tidak-valid-laporan" aria-labelledby="judul-tidak-valid-laporan">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="tidak-valid-kode-laporan"></p>
+        <button class="panel-tutup" type="button" id="tutup-tidak-valid-laporan" aria-label="Tutup tandai tidak valid">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-tidak-valid-laporan">Tandai Tidak Valid</h2>
+      <form id="form-tidak-valid-laporan" novalidate>
+        <div class="form-grup">
+          <label class="label-form" for="alasan-tidak-valid">Alasan <span class="tanda-wajib" aria-hidden="true">*</span></label>
+          <textarea class="area-teks" id="alasan-tidak-valid" name="alasanStatus" maxlength="300" required aria-describedby="bantuan-alasan-tidak-valid penghitung-alasan-tidak-valid error-tidak-valid-laporan"></textarea>
+          <p class="bantuan" id="bantuan-alasan-tidak-valid">Wajib 5-300 karakter. Alasan ini dibaca pelapor di halaman Cek Laporan.</p>
+          <p class="bantuan" id="penghitung-alasan-tidak-valid" aria-live="polite">0 dari 300 karakter</p>
+          <p class="pesan-error" id="error-tidak-valid-laporan" role="alert" hidden></p>
+        </div>
+        <div class="aksi-form">
+          <button class="tombol tombol-sekunder" type="button" id="batal-tidak-valid-laporan">Batal</button>
+          <button class="tombol tombol-utama" type="submit" id="konfirmasi-tidak-valid-laporan" data-simpan-laporan>Tandai Tidak Valid</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="panel-detail" id="dialog-ubah-jadwal" aria-labelledby="judul-ubah-jadwal">
+    <div class="panel-detail-isi">
+      <div class="panel-detail-kepala">
+        <p class="kode-pohon" id="ubah-jadwal-kode"></p>
+        <button class="panel-tutup" type="button" id="tutup-ubah-jadwal" aria-label="Tutup dialog ubah jadwal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <h2 class="judul-detail" id="judul-ubah-jadwal">Ubah Jadwal Pemangkasan</h2>
+      <p class="teks-redup" id="ubah-jadwal-nama" style="margin-bottom:12px"></p>
+      <form id="form-ubah-jadwal" novalidate>
+        <div class="form-grup">
+          <label class="label-form" for="input-ubah-jadwal">Tanggal pemangkasan</label>
+          <input class="kontrol" id="input-ubah-jadwal" type="date" aria-describedby="bantuan-ubah-jadwal error-ubah-jadwal">
+          <p class="bantuan" id="bantuan-ubah-jadwal">Kosongkan tanggal untuk menghapus jadwal.</p>
+          <p class="pesan-error" id="error-ubah-jadwal" role="alert" hidden></p>
+        </div>
+        <div class="aksi-form">
+          <button class="tombol tombol-sekunder" type="button" id="batal-ubah-jadwal">Batal</button>
+          <button class="tombol tombol-utama" type="submit" id="simpan-ubah-jadwal">Simpan Jadwal</button>
+        </div>
+      </form>
     </div>
   </dialog>
 
@@ -560,7 +983,58 @@
     </div>
   </dialog>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/supabase-config.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/dashboard.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const wadah = document.getElementById('tata-letak-dasbor');
+      const elemenEmail = document.getElementById('profil-email');
+      const tombolKeluar = document.getElementById('tombol-keluar');
+
+      function alihkanKeLogin() {
+        window.location.replace('login.html');
+      }
+
+      function muatDashboard() {
+        const skrip = document.createElement('script');
+        skrip.src = 'js/dashboard.js';
+        document.body.appendChild(skrip);
+      }
+
+      // Cek sesi lebih dulu: dashboard tidak dimuat untuk pengunjung tanpa akun.
+      if (!window.SIPohon || typeof window.SIPohon.ambilSesi !== 'function') {
+        alihkanKeLogin();
+        return;
+      }
+
+      window.SIPohon.ambilSesi().then((sesi) => {
+        if (!sesi || !sesi.email) {
+          alihkanKeLogin();
+          return;
+        }
+        if (elemenEmail) elemenEmail.textContent = sesi.email;
+        if (wadah) wadah.hidden = false;
+        muatDashboard();
+      }).catch(() => {
+        alihkanKeLogin();
+      });
+
+      if (tombolKeluar) {
+        tombolKeluar.addEventListener('click', async () => {
+          if (tombolKeluar.disabled) return;
+          tombolKeluar.disabled = true;
+          try {
+            await window.SIPohon.keluar();
+          } finally {
+            alihkanKeLogin();
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

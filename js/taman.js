@@ -1,5 +1,5 @@
 /**
- * taman.js — papan kawasan: ringkasan kawasan, pencarian pohon, dan simulasi scan.
+ * taman.js — papan kawasan: memuat daftar pohon dari Supabase untuk pengunjung.
  */
 (function () {
   'use strict';
@@ -10,6 +10,7 @@
   });
 
   const isiTaman = document.getElementById('isi-taman');
+  let daftarPohonSaatIni = [];
 
   function esc(nilai) {
     const peta = {
@@ -99,28 +100,68 @@
     return jumlah + ' dari ' + total + ' pohon cocok';
   }
 
-  function mulai() {
-    if (!window.SIPohon) {
-      isiTaman.innerHTML = '<section class="kartu kartu-isi"><p>Data kawasan gagal dimuat. Muat ulang halaman ini.</p></section>';
+  function tampilkanMemuat() {
+    isiTaman.innerHTML = `
+      <section class="kartu kartu-isi" aria-label="Memuat data kawasan">
+        <div class="pemuatan-taman" aria-hidden="true">
+          <div class="pemuatan-taman-kartu">
+            <div class="pemuatan-taman-baris pendek"></div>
+            <div class="pemuatan-taman-baris panjang"></div>
+            <div class="pemuatan-taman-baris sedang"></div>
+          </div>
+          <div class="pemuatan-taman-daftar">
+            <div class="pemuatan-taman-item"></div>
+            <div class="pemuatan-taman-item"></div>
+            <div class="pemuatan-taman-item"></div>
+          </div>
+        </div>
+        <p class="teks-redup" style="margin-top:14px">Memuat data kawasan...</p>
+      </section>
+    `;
+  }
+
+  function tampilkanError(pesan) {
+    isiTaman.innerHTML = `
+      <section class="kartu kartu-isi" aria-label="Gagal memuat data">
+        <div class="keadaan-cari">
+          <p><strong>Data kawasan belum bisa dimuat.</strong></p>
+          <p class="teks-redup">${esc(pesan || 'Periksa koneksi internet Anda, lalu coba lagi.')}</p>
+          <button class="tombol tombol-utama tombol-kecil" type="button" id="tombol-coba-lagi">Coba lagi</button>
+        </div>
+      </section>
+    `;
+    const tombol = document.getElementById('tombol-coba-lagi');
+    if (tombol) tombol.addEventListener('click', muatKawasan);
+  }
+
+  function renderKawasan(semuaPohon) {
+    daftarPohonSaatIni = Array.isArray(semuaPohon) ? semuaPohon.slice() : [];
+
+    if (!daftarPohonSaatIni.length) {
+      document.title = 'Papan Kawasan — Sistem Informasi Pohon Perkotaan';
+      isiTaman.innerHTML = `
+        <section class="kartu kartu-isi" aria-label="Belum ada data pohon">
+          <div class="keadaan-cari">
+            <p><strong>Belum ada data pohon.</strong></p>
+            <p class="teks-redup">Data pohon akan tampil di sini setelah petugas menambahkannya.</p>
+          </div>
+        </section>
+      `;
       return;
     }
 
-    pasangDialogScan();
-
-    // Papan kawasan menampilkan semua pohon, baik di dalam taman maupun di jalan sekitar.
-    const semuaPohon = window.SIPohon.getSemuaPohon();
-    const jumlahDikerjakan = semuaPohon.filter((pohon) => pohon.status === 'dikerjakan').length;
-    const namaTaman = window.SIPohon.NAMA_TAMAN;
-    document.title = 'Kawasan ' + namaTaman + ' — Sistem Informasi Pohon Perkotaan';
+    const jumlahDikerjakan = daftarPohonSaatIni.filter((pohon) => pohon.status === 'dikerjakan').length;
+    const namaKawasan = String(daftarPohonSaatIni[0].kawasan || window.SIPohon.NAMA_TAMAN || 'Kawasan').trim();
+    document.title = 'Kawasan ' + namaKawasan + ' — Sistem Informasi Pohon Perkotaan';
 
     isiTaman.innerHTML = `
       <section class="kartu kartu-taman" aria-labelledby="judul-taman">
         <p class="taman-eyebrow">Papan Kawasan</p>
-        <h1 class="taman-judul" id="judul-taman">Kawasan ${esc(namaTaman)}</h1>
+        <h1 class="taman-judul" id="judul-taman">Kawasan ${esc(namaKawasan)}</h1>
         <p class="taman-sub">Kawasan ini sudah menerapkan Smart City</p>
         <div class="taman-statistik">
           <div class="taman-stat">
-            <p class="taman-stat-nilai">${semuaPohon.length}</p>
+            <p class="taman-stat-nilai">${daftarPohonSaatIni.length}</p>
             <p class="taman-stat-label">Pohon terdata</p>
           </div>
           <div class="taman-stat">
@@ -143,11 +184,11 @@
         </form>
 
         <p class="jumlah-hasil" id="jumlah-hasil" aria-live="polite"></p>
-        <div class="daftar-pohon" id="daftar-pohon"></div>
+        <div id="daftar-pohon"></div>
       </section>
     `;
 
-    pasangPencarian(semuaPohon);
+    pasangPencarian(daftarPohonSaatIni);
   }
 
   function pasangPencarian(semuaPohon) {
@@ -158,17 +199,6 @@
     if (!form || !input || !daftar || !jumlah) return;
 
     function tampilkan() {
-      if (!semuaPohon.length) {
-        daftar.innerHTML = `
-          <div class="keadaan-cari">
-            <p><strong>Belum ada data pohon.</strong></p>
-            <p class="teks-redup">Data pohon akan tampil setelah petugas menambahkannya.</p>
-          </div>
-        `;
-        jumlah.textContent = '0 pohon ditampilkan';
-        return;
-      }
-
       const hasil = saringPohon(semuaPohon, input.value);
       const adaKueri = Boolean(String(input.value || '').trim());
       const dalamTaman = hasil.filter((pohon) => (pohon.lokasiTipe || 'taman') === 'taman');
@@ -206,6 +236,17 @@
     tampilkan();
   }
 
+  async function muatKawasan() {
+    tampilkanMemuat();
+    try {
+      const daftar = await window.SIPohon.muatDaftarPohonServer();
+      renderKawasan(daftar);
+    } catch (kesalahan) {
+      const pesan = kesalahan && (kesalahan.pesan || kesalahan.message);
+      tampilkanError(pesan || 'Koneksi internet sedang bermasalah. Periksa jaringan lalu coba lagi.');
+    }
+  }
+
   function pasangDialogScan() {
     const dialog = document.getElementById('dialog-scan');
     const tombolScan = document.getElementById('tombol-scan');
@@ -220,6 +261,10 @@
       errorScan.hidden = false;
     }
 
+    function cariPohon(kode) {
+      return daftarPohonSaatIni.find((pohon) => pohon.id === kode) || null;
+    }
+
     function bukaKode(nilai) {
       const kode = normalisasiKode(nilai);
       if (!kode) {
@@ -227,7 +272,7 @@
         inputScan.focus();
         return false;
       }
-      const pohon = window.SIPohon.getPohon(kode);
+      const pohon = cariPohon(kode);
       if (!pohon) {
         tampilkanErrorScan('Kode ' + kode + ' tidak ditemukan. Periksa kembali kode pada papan kawasan.');
         inputScan.focus();
@@ -250,7 +295,8 @@
 
       const kode = window.prompt('Masukkan kode pohon (contoh: PH-YOG-042):');
       if (kode === null) return;
-      const pohon = window.SIPohon.getPohon(normalisasiKode(kode));
+      const normal = normalisasiKode(kode);
+      const pohon = cariPohon(normal);
       if (!pohon) {
         window.alert('Kode pohon tidak ditemukan.');
         return;
@@ -275,6 +321,16 @@
     dialog.addEventListener('click', (peristiwa) => {
       if (peristiwa.target === dialog) dialog.close();
     });
+  }
+
+  function mulai() {
+    if (!window.SIPohon || typeof window.SIPohon.muatDaftarPohonServer !== 'function') {
+      tampilkanError('Data kawasan belum bisa dimuat. Muat ulang halaman ini.');
+      return;
+    }
+
+    pasangDialogScan();
+    muatKawasan();
   }
 
   if (document.readyState === 'loading') {

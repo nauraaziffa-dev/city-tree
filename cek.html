@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cek progres laporan warga Kota Yogyakarta dengan ID Laporan dan sandi.">
+  <meta name="theme-color" content="#1B3B1A">
+  <title>Cek Laporan — Pohon Perkotaan</title>
+  <link rel="icon" type="image/png" href="assets/DLHLog.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="halaman halaman-publik">
+  <a class="lewati-ke-konten" href="#isi-halaman">Lewati ke konten utama</a>
+
+  <header class="kepala-publik">
+    <div class="wadah">
+      <a class="merek" href="index.html" aria-label="Beranda Sistem Informasi Pohon Perkotaan">
+        <img class="logo-dlh" src="assets/DLHLog.png" alt="Logo DLH" width="38" height="38">
+        <span class="merek-teks">
+          <span class="merek-judul">Pohon Perkotaan</span>
+          <span class="merek-sub">Dinas Lingkungan Hidup</span>
+        </span>
+      </a>
+      <span class="penanda-kota">Kota Yogyakarta</span>
+    </div>
+  </header>
+
+  <main class="wadah halaman-isi">
+    <div id="isi-halaman">
+      <section class="kartu kartu-isi" aria-labelledby="judul-cek">
+        <h1 id="judul-cek">Cek Laporan</h1>
+        <p class="teks-redup">Pantau progres laporan Anda. Masukkan ID Laporan dan sandi yang Anda simpan saat mengirim laporan.</p>
+
+        <form id="form-cek" class="form-laporan" novalidate>
+          <div class="form-grup">
+            <label class="label-form" for="kode-laporan">ID Laporan <span class="tanda-wajib">* wajib</span></label>
+            <input class="kontrol" id="kode-laporan" name="kode" type="text" placeholder="LP-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-describedby="bantuan-kode error-kode">
+            <p class="bantuan" id="bantuan-kode">Contoh: LP-A1B2C3. Huruf kecil akan diubah menjadi huruf besar.</p>
+            <p class="pesan-error" id="error-kode" role="alert" hidden></p>
+          </div>
+
+          <div class="form-grup">
+            <label class="label-form" for="sandi-laporan">Sandi Laporan <span class="tanda-wajib">* wajib</span></label>
+            <div class="wadah-sandi">
+              <input class="kontrol" id="sandi-laporan" name="sandi" type="password" placeholder="8 karakter" autocomplete="off" maxlength="64" aria-describedby="bantuan-sandi error-sandi">
+              <button class="tombol tombol-sekunder tombol-kecil tombol-mata" type="button" id="tombol-lihat-sandi" aria-pressed="false" aria-label="Tampilkan sandi">
+                <svg class="ikon-mata-terbuka" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"></path>
+                  <circle cx="12" cy="12" r="2.8"></circle>
+                </svg>
+                <svg class="ikon-mata-coret" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+                  <path d="M4.2 6.6C2.8 8.3 2 12 2 12s3.5 6.5 10 6.5c2 0 3.8-.5 5.3-1.3"></path>
+                  <path d="M19.5 16C21.1 14.3 22 12 22 12s-3.5-6.5-10-6.5c-.8 0-1.5.1-2.2.3"></path>
+                  <path d="M10 10a2.8 2.8 0 0 0 4 4"></path>
+                  <path d="M3 21 21 3"></path>
+                </svg>
+              </button>
+            </div>
+            <p class="bantuan" id="bantuan-sandi">Sandi tidak membedakan huruf besar dan kecil.</p>
+            <p class="pesan-error" id="error-sandi" role="alert" hidden></p>
+          </div>
+
+          <p class="pesan-error" id="error-umum" role="alert" hidden></p>
+          <button class="tombol tombol-utama tombol-blok" type="submit" id="tombol-cek">Cek Laporan</button>
+          <p class="bantuan teks-tengah">Sandi yang hilang tidak bisa dipulihkan. Simpan ID dan sandi Anda setelah mengirim laporan.</p>
+        </form>
+      </section>
+
+      <div id="hasil-cek" aria-live="polite"></div>
+    </div>
+
+    <noscript>
+      <section class="kartu kartu-isi bagian">
+        <p>Halaman ini membutuhkan JavaScript untuk mengecek laporan Anda.</p>
+      </section>
+    </noscript>
+  </main>
+
+  <footer class="kaki">
+    <p>Dinas Lingkungan Hidup Kota Yogyakarta - Smart Environment Initiative</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/progres.js"></script>
+  <script src="js/cek.js"></script>
+</body>
+</html>

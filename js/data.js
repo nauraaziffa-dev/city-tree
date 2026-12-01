@@ -4,8 +4,8 @@
   const KUNCI = 'sipohon_data_v1';
   // Naikkan versi ini setiap struktur/isi data awal berubah agar data lama
   // di localStorage otomatis diganti dengan data dari data.js.
-  const DATA_VERSION = 2;
-  const NAMA_TAMAN = 'Taman Malioboro';
+  const DATA_VERSION = 3;
+  const NAMA_TAMAN = 'Taman Denggung';
 
   const STATUS = Object.freeze({
     AMAN: 'aman',
@@ -37,7 +37,15 @@
     'Selesai'
   ]);
 
+  // Nilai disimpan di database memakai snake_case; label ini untuk tampilan.
   const SUB_TAHAP = Object.freeze(['Survei', 'Pengerjaan', 'Pemeriksaan akhir']);
+  const SUB_TAHAP_SERVER = Object.freeze(['survei', 'pengerjaan', 'pemeriksaan_akhir']);
+  const LABEL_SUB_TAHAP = Object.freeze({
+    survei: 'Survei',
+    pengerjaan: 'Pengerjaan',
+    pemeriksaan_akhir: 'Pemeriksaan akhir'
+  });
+  const STATUS_LAPORAN = Object.freeze(['aktif', 'duplikat', 'tidak_valid']);
 
   const TIM = Object.freeze([
     'Tim Pemangkasan A',
@@ -579,9 +587,16 @@
     return LABEL_TAHAP[tahap - 1] || '-';
   }
 
+  // Menerima nilai database (snake_case) maupun label data demo lokal.
+  function labelSubTahap(nilai) {
+    const teks = String(nilai === null || nilai === undefined ? '' : nilai).trim();
+    const kunci = teks.toLowerCase().replace(/\s+/g, '_');
+    return LABEL_SUB_TAHAP[kunci] || teks;
+  }
+
   function labelTahapLengkap(tahap, subTahap) {
     const dasar = labelTahap(tahap);
-    return tahap === 4 && subTahap ? dasar + ' — ' + subTahap : dasar;
+    return tahap === 4 && subTahap ? dasar + ' — ' + labelSubTahap(subTahap) : dasar;
   }
 
   function perkiraanSelesai(laporan) {
@@ -592,7 +607,7 @@
       const dariServer = formatTanggalIndonesia(laporan.perkiraanSelesai);
       if (dariServer !== '-') return dariServer;
     }
-    const dasar = new Date(laporan.waktu);
+    const dasar = new Date(laporan.waktu || laporan.dibuatPada);
     if (isNaN(dasar.getTime())) return '-';
     const tambahanHari = { 1: 5, 2: 4, 3: 3, 4: 1 }[laporan.tahap] || 1;
     dasar.setDate(dasar.getDate() + tambahanHari);
@@ -606,6 +621,8 @@
   // ---------------------------------------------------------------------------
 
   let klienSupabase = null;
+  const BATAS_FOTO_LOPORAN = 1024 * 1024;
+  const SISI_MAKS_LOPORAN = 1280;
 
   function teksAman(nilai) {
     return nilai === null || nilai === undefined ? '' : String(nilai);
@@ -617,11 +634,18 @@
   }
 
   // Error membawa kode agar halaman bisa membedakan "tidak ditemukan" dan jaringan.
-  function kesalahanData(pesan, kode) {
+  function kesalahanData(pesan, kode, kolom) {
     const kesalahan = new Error(pesan);
     kesalahan.kode = kode;
     kesalahan.pesan = pesan;
+    // Kolom dipakai form pohon untuk menaruh pesan di bawah field yang salah.
+    if (kolom) kesalahan.kolom = kolom;
     return kesalahan;
+  }
+
+  function gagalJaringan(kesalahan, pesanAsli) {
+    return kesalahan instanceof TypeError ||
+      /failed to fetch|networkerror|network request failed|load failed|timeout|timed out|econn|offline|connection/i.test(pesanAsli);
   }
 
   function klasifikasiGagal(kesalahan) {
@@ -632,9 +656,7 @@
     if (kode === 'PGRST116') {
       return kesalahanData('Pohon tidak ditemukan.', 'tidak-ditemukan');
     }
-    const jaringan = asli instanceof TypeError ||
-      /failed to fetch|networkerror|network request failed|load failed|timeout|timed out|econn|offline|connection/i.test(pesanAsli);
-    if (jaringan) {
+    if (gagalJaringan(asli, pesanAsli)) {
       return kesalahanData(
         'Koneksi internet sedang bermasalah. Periksa jaringan lalu muat ulang halaman.',
         'jaringan'
@@ -652,8 +674,10 @@
     if (!window.supabase || !konfigurasi || !konfigurasi.url || !konfigurasi.publishableKey) {
       throw kesalahanData('Konfigurasi Supabase belum tersedia.', 'konfigurasi');
     }
+    // Sesi disimpan agar petugas tetap login saat berpindah halaman.
+    // Sandi tidak pernah disimpan, hanya dikirim sekali saat masuk.
     klienSupabase = window.supabase.createClient(konfigurasi.url, konfigurasi.publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
     });
     return klienSupabase;
   }
@@ -780,6 +804,1191 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Supabase: pembacaan data untuk dashboard petugas
+  // ---------------------------------------------------------------------------
+
+  function klasifikasiGagalDasbor(kesalahan, pesanCadangan) {
+    const asli = kesalahan || {};
+    const kode = String(asli.code || asli.status || '');
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+
+    // 401/JWT berarti sesi petugas habis atau tidak valid.
+    if (kode === '401' || kode === 'PGRST301' ||
+      /jwt|bearer|token|session|unauthoriz|unauthenticated|401/i.test(pesanAsli)) {
+      return kesalahanData('Sesi login habis. Silakan masuk lagi.', 'sessie');
+    }
+    if (gagalJaringan(asli, pesanAsli)) {
+      return kesalahanData(
+        'Koneksi internet sedang bermasalah. Periksa jaringan lalu coba lagi.',
+        'jaringan'
+      );
+    }
+    if (kode === '42501' || /permission denied|row level security/i.test(pesanAsli)) {
+      return kesalahanData('Data dashboard belum dapat diakses. Hubungi petugas DLH.', 'akses');
+    }
+    return kesalahanData(
+      pesanCadangan || 'Data dashboard gagal dimuat. Silakan coba lagi beberapa saat.',
+      'database'
+    );
+  }
+
+  async function muatSemuaPohonServer() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('pohon')
+        .select(
+          'id, jenis_id, kawasan, lokasi_tipe, lat, lng, usia, resapan_tingkat, ' +
+          'resapan_liter, jadwal_pangkas, kesehatan, status, ' +
+          'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk)'
+        )
+        .order('id', { ascending: true });
+      if (hasil.error) throw hasil.error;
+
+      const daftar = Array.isArray(hasil.data) ? hasil.data : [];
+      if (!daftar.length) return [];
+
+      const kodePohon = daftar.map((baris) => teksAman(baris.id)).filter(Boolean);
+      const hasilRiwayat = await klien
+        .from('riwayat_pohon')
+        .select('pohon_id, tanggal, keterangan, oleh, jenis_pekerjaan, sumber, laporan_id')
+        .in('pohon_id', kodePohon)
+        .order('tanggal', { ascending: false });
+      if (hasilRiwayat.error) throw hasilRiwayat.error;
+
+      const riwayatPerPohon = new Map();
+      (Array.isArray(hasilRiwayat.data) ? hasilRiwayat.data : []).forEach((baris) => {
+        const kode = teksAman(baris.pohon_id);
+        if (!riwayatPerPohon.has(kode)) riwayatPerPohon.set(kode, []);
+        riwayatPerPohon.get(kode).push(baris);
+      });
+
+      return daftar.map((baris) =>
+        petaPohonServer(baris, riwayatPerPohon.get(teksAman(baris.id)) || [], null)
+      );
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalDasbor(kesalahan);
+    }
+  }
+
+  // Versi ringan untuk halaman publik yang hanya butuh daftar, bukan detail lengkap.
+  async function muatDaftarPohonServer() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('pohon')
+        .select('id, kawasan, lokasi_tipe, status, jenis_pohon(nama, nama_latin)')
+        .order('id', { ascending: true });
+      if (hasil.error) throw hasil.error;
+
+      return (Array.isArray(hasil.data) ? hasil.data : []).map((baris) => {
+        const jenisBaris = Array.isArray(baris.jenis_pohon) ? baris.jenis_pohon[0] : baris.jenis_pohon;
+        return {
+          id: teksAman(baris.id),
+          nama: teksAman(jenisBaris && jenisBaris.nama) || 'Pohon',
+          namaLatin: teksAman(jenisBaris && jenisBaris.nama_latin),
+          kawasan: teksAman(baris.kawasan),
+          lokasiTipe: teksAman(baris.lokasi_tipe) || 'taman',
+          status: teksAman(baris.status) || STATUS.AMAN
+        };
+      });
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagal(kesalahan);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Supabase: kelola data pohon oleh petugas
+  // ---------------------------------------------------------------------------
+
+  const KOLOM_DETAIL_POHON_SERVER =
+    'id, jenis_id, kawasan, lokasi_tipe, lat, lng, usia, resapan_tingkat, ' +
+    'resapan_liter, jadwal_pangkas, kesehatan, status, ' +
+    'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk)';
+
+  const TINGKAT_RESAPAN_SERVER = Object.freeze(['rendah', 'sedang', 'tinggi']);
+  const STATUS_POHON_SERVER = Object.freeze(['aman', 'perhatian', 'kritis', 'dikerjakan']);
+
+  function adalahBentrok(kesalahan) {
+    const asli = kesalahan || {};
+    const pesan = teksAman(asli.message || asli.pesan || asli);
+    return String(asli.code || '') === '23505' ||
+      /duplicate key|unique constraint|already exists|pohon_pkey/i.test(pesan);
+  }
+
+  // Pesan teknis database sengaja diterjemahkan ke bahasa Indonesia yang ramah.
+  function klasifikasiGagalPohon(kesalahan, pesanCadangan) {
+    const asli = kesalahan || {};
+    const kode = String(asli.code || asli.status || '');
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+
+    if (kode === '401' || kode === 'PGRST301' ||
+      /jwt|bearer|token|session|unauthoriz|unauthenticated|401/i.test(pesanAsli)) {
+      return kesalahanData('Sesi login habis. Silakan masuk lagi.', 'sessie');
+    }
+    if (gagalJaringan(asli, pesanAsli)) {
+      return kesalahanData(
+        'Koneksi internet sedang bermasalah. Periksa jaringan lalu coba lagi.',
+        'jaringan'
+      );
+    }
+    if (adalahBentrok(asli)) {
+      return kesalahanData('Kode pohon sudah digunakan. Coba lagi.', 'bentrok');
+    }
+    if (kode === '23503' || /foreign key/i.test(pesanAsli)) {
+      return kesalahanData(
+        'Data yang dipilih tidak ditemukan. Muat ulang halaman lalu coba lagi.',
+        'validasi'
+      );
+    }
+    if (kode === '23514' || /check constraint/i.test(pesanAsli)) {
+      return kesalahanData(
+        'Isian pohon belum memenuhi aturan. Periksa kembali data yang dimasukkan.',
+        'validasi'
+      );
+    }
+    if (kode === '23502' || /not null|null value/i.test(pesanAsli)) {
+      return kesalahanData('Lengkapi kolom yang wajib diisi.', 'validasi');
+    }
+    if (kode === '42501' || /permission denied|row level security/i.test(pesanAsli)) {
+      return kesalahanData('Data pohon tidak dapat diubah. Hubungi petugas DLH.', 'akses');
+    }
+    return kesalahanData(
+      pesanCadangan || 'Data pohon gagal diproses. Silakan coba lagi.',
+      'database'
+    );
+  }
+
+  async function muatJenisServer() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('jenis_pohon')
+        .select('id, nama, nama_latin')
+        .order('nama', { ascending: true });
+      if (hasil.error) throw hasil.error;
+
+      return (Array.isArray(hasil.data) ? hasil.data : []).map((baris) => ({
+        id: baris.id,
+        nama: teksAman(baris.nama),
+        namaLatin: teksAman(baris.nama_latin)
+      }));
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Daftar jenis pohon gagal dimuat. Silakan coba lagi.');
+    }
+  }
+
+  const BENTUK_TAJUK_SERVER = Object.freeze(['bulat', 'kerucut', 'melebar', 'payung']);
+
+  function petaJenisLengkapServer(baris, jumlahPohon) {
+    return {
+      id: baris.id,
+      nama: teksAman(baris.nama),
+      namaLatin: teksAman(baris.nama_latin),
+      asal: teksAman(baris.asal),
+      ciri: teksAman(baris.ciri),
+      kegunaan: teksAman(baris.kegunaan),
+      perawatan: teksAman(baris.perawatan),
+      manfaatLingkungan: teksAman(baris.manfaat_lingkungan),
+      bentukTajuk: teksAman(baris.bentuk_tajuk),
+      jumlahPohon: Number(jumlahPohon) || 0
+    };
+  }
+
+  async function muatJenisLengkapServer() {
+    try {
+      const klien = ambilKlienSupabase();
+      const [hasilJenis, hasilPohon] = await Promise.all([
+        klien
+          .from('jenis_pohon')
+          .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk')
+          .order('nama', { ascending: true }),
+        klien.from('pohon').select('jenis_id')
+      ]);
+      if (hasilJenis.error) throw hasilJenis.error;
+      if (hasilPohon.error) throw hasilPohon.error;
+
+      const jumlahPerJenis = new Map();
+      (Array.isArray(hasilPohon.data) ? hasilPohon.data : []).forEach((baris) => {
+        const kunci = String(baris.jenis_id === null || baris.jenis_id === undefined ? '' : baris.jenis_id);
+        if (!kunci) return;
+        jumlahPerJenis.set(kunci, (jumlahPerJenis.get(kunci) || 0) + 1);
+      });
+
+      return (Array.isArray(hasilJenis.data) ? hasilJenis.data : []).map((baris) =>
+        petaJenisLengkapServer(baris, jumlahPerJenis.get(String(baris.id)) || 0)
+      );
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Daftar jenis pohon gagal dimuat. Silakan coba lagi.');
+    }
+  }
+
+  function normalisasiDataJenis(sumber, idLama) {
+    const data = sumber && typeof sumber === 'object' ? sumber : {};
+    const nama = teksAman(data.nama).trim();
+    if (!nama) throw kesalahanData('Nama jenis pohon wajib diisi.', 'validasi', 'nama');
+    if (nama.length > 60) throw kesalahanData('Nama jenis pohon maksimal 60 karakter.', 'validasi', 'nama');
+
+    const kolomTeks = [
+      ['namaLatin', 'nama_latin', 'Nama Latin', 'namaLatin'],
+      ['asal', 'asal', 'Asal', 'asal'],
+      ['ciri', 'ciri', 'Ciri', 'ciri'],
+      ['kegunaan', 'kegunaan', 'Kegunaan', 'kegunaan'],
+      ['perawatan', 'perawatan', 'Perawatan', 'perawatan'],
+      ['manfaatLingkungan', 'manfaat_lingkungan', 'Manfaat lingkungan', 'manfaatLingkungan']
+    ];
+
+    const baris = { nama };
+    kolomTeks.forEach((item) => {
+      const nilai = teksAman(data[item[0]]).trim();
+      if (nilai.length > 600) {
+        throw kesalahanData(item[2] + ' maksimal 600 karakter.', 'validasi', item[3]);
+      }
+      baris[item[1]] = nilai || null;
+    });
+
+    const bentukTajuk = teksAman(data.bentukTajuk).trim().toLowerCase();
+    if (!BENTUK_TAJUK_SERVER.includes(bentukTajuk)) {
+      throw kesalahanData('Pilih bentuk tajuk yang tersedia.', 'validasi', 'bentukTajuk');
+    }
+    baris.bentuk_tajuk = bentukTajuk;
+
+    // idLama dipakai pemanggil untuk pengecualian unik; normalisasi tetap mengembalikan kolom data.
+    void idLama;
+    return baris;
+  }
+
+  async function pastikanNamaJenisUnik(klien, nama, idLama) {
+    const hasil = await klien.from('jenis_pohon').select('id, nama');
+    if (hasil.error) throw hasil.error;
+    const target = nama.trim().toLowerCase();
+    const lama = String(idLama === null || idLama === undefined ? '' : idLama);
+    const bentrok = (Array.isArray(hasil.data) ? hasil.data : []).find((baris) => {
+      if (lama && String(baris.id) === lama) return false;
+      return teksAman(baris.nama).trim().toLowerCase() === target;
+    });
+    if (bentrok) {
+      throw kesalahanData('Nama jenis pohon sudah digunakan. Gunakan nama lain.', 'validasi', 'nama');
+    }
+  }
+
+  function klasifikasiGagalJenis(kesalahan, pesanCadangan) {
+    const asli = kesalahan || {};
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+    if (String(asli.code || '') === '23505' || /duplicate key|unique constraint/i.test(pesanAsli)) {
+      return kesalahanData('Nama jenis pohon sudah digunakan. Gunakan nama lain.', 'validasi', 'nama');
+    }
+    const klasifikasi = klasifikasiGagalPohon(kesalahan, pesanCadangan || 'Data jenis pohon gagal diproses. Silakan coba lagi.');
+    if (klasifikasi.kode === 'akses') {
+      return kesalahanData('Data jenis pohon tidak dapat diubah. Hubungi petugas DLH.', 'akses');
+    }
+    return klasifikasi;
+  }
+
+  async function simpanJenisServer(data, idLama) {
+    const kodeLama = String(idLama === null || idLama === undefined ? '' : idLama).trim();
+    const baris = normalisasiDataJenis(data, kodeLama);
+    try {
+      const klien = ambilKlienSupabase();
+      await pastikanNamaJenisUnik(klien, baris.nama, kodeLama);
+
+      if (kodeLama) {
+        const hasil = await klien
+          .from('jenis_pohon')
+          .update(baris)
+          .eq('id', kodeLama)
+          .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk')
+          .maybeSingle();
+        if (hasil.error) throw hasil.error;
+        if (!hasil.data) throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+        return petaJenisLengkapServer(hasil.data, 0);
+      }
+
+      const hasil = await klien
+        .from('jenis_pohon')
+        .insert(baris)
+        .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk')
+        .maybeSingle();
+      if (hasil.error) throw hasil.error;
+      if (!hasil.data) throw kesalahanData('Jenis pohon baru belum bisa disimpan. Coba lagi.', 'database');
+      return petaJenisLengkapServer(hasil.data, 0);
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalJenis(kesalahan, 'Data jenis pohon gagal disimpan. Silakan coba lagi.');
+    }
+  }
+
+  async function hapusJenisServer(id) {
+    const kode = String(id === null || id === undefined ? '' : id).trim();
+    if (!kode) throw kesalahanData('Jenis pohon tidak ditemukan.', 'tidak-ditemukan');
+    try {
+      const klien = ambilKlienSupabase();
+      const pakai = await klien
+        .from('pohon')
+        .select('id', { count: 'exact', head: true })
+        .eq('jenis_id', kode);
+      if (pakai.error) throw pakai.error;
+      const jumlah = Number(pakai.count) || 0;
+      if (jumlah > 0) {
+        throw kesalahanData('Jenis pohon masih dipakai oleh ' + jumlah + ' pohon.', 'dipakai');
+      }
+
+      const hasil = await klien.from('jenis_pohon').delete().eq('id', kode).select('id');
+      if (hasil.error) throw hasil.error;
+      const terhapus = Array.isArray(hasil.data) ? hasil.data : [];
+      if (!terhapus.length) throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      return true;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalJenis(kesalahan, 'Jenis pohon gagal dihapus. Silakan coba lagi.');
+    }
+  }
+
+  // Pemetaan camelCase (dari form) ke snake_case (kolom Supabase) terjadi di sini.
+  function normalisasiDataPohon(sumber) {
+    const data = sumber && typeof sumber === 'object' ? sumber : {};
+
+    const jenisId = data.jenisId === null || data.jenisId === undefined
+      ? '' : String(data.jenisId).trim();
+    if (!jenisId) {
+      throw kesalahanData('Jenis pohon wajib dipilih.', 'validasi', 'jenis');
+    }
+
+    const lokasiTipe = teksAman(data.lokasiTipe).trim() || 'taman';
+    if (!['taman', 'jalan'].includes(lokasiTipe)) {
+      throw kesalahanData('Lokasi pohon tidak valid.', 'validasi', 'lokasi');
+    }
+
+    const lat = Number(data.lat);
+    const lng = Number(data.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      throw kesalahanData('Posisi pin wajib dipilih di peta.', 'validasi', 'posisi');
+    }
+
+    const usia = Number(data.usia);
+    if (!Number.isInteger(usia) || usia < 0) {
+      throw kesalahanData('Usia harus berupa angka 0 atau lebih.', 'validasi', 'usia');
+    }
+
+    const resapan = data.resapanAir || {};
+    const tingkat = teksAman(resapan.tingkat).trim().toLowerCase();
+    if (!TINGKAT_RESAPAN_SERVER.includes(tingkat)) {
+      throw kesalahanData('Tingkat daya resapan tidak valid.', 'validasi', 'resapan');
+    }
+    const liter = Number(resapan.liter);
+    if (!Number.isFinite(liter) || liter < 0) {
+      throw kesalahanData('Perkiraan resapan harus angka 0 atau lebih.', 'validasi', 'liter');
+    }
+
+    const pangkas = teksAman(data.jadwalPangkas).trim();
+    if (pangkas && !/^\d{4}-\d{2}-\d{2}$/.test(pangkas)) {
+      throw kesalahanData('Jadwal pemangkasan harus berupa tanggal.', 'validasi', 'pangkas');
+    }
+
+    const kesehatan = Number(data.kesehatan);
+    if (!Number.isInteger(kesehatan) || kesehatan < 0 || kesehatan > 100) {
+      throw kesalahanData(
+        'Tingkat kesehatan wajib berupa angka 0 sampai 100.',
+        'validasi',
+        'kesehatan'
+      );
+    }
+
+    const status = teksAman(data.status).trim();
+    if (!STATUS_POHON_SERVER.includes(status)) {
+      throw kesalahanData('Status pohon tidak valid.', 'validasi', 'status');
+    }
+
+    return {
+      jenis_id: /^\d+$/.test(jenisId) ? Number(jenisId) : jenisId,
+      kawasan: teksAman(data.kawasan).trim(),
+      lokasi_tipe: lokasiTipe,
+      lat,
+      lng,
+      usia,
+      resapan_tingkat: tingkat,
+      resapan_liter: liter,
+      jadwal_pangkas: pangkas || null,
+      kesehatan,
+      status
+    };
+  }
+
+  async function kawasanPohonPertamaServer(klien) {
+    const hasil = await klien
+      .from('pohon')
+      .select('kawasan')
+      .order('id', { ascending: true })
+      .limit(1);
+    if (hasil.error) throw hasil.error;
+    const baris = Array.isArray(hasil.data) ? hasil.data[0] : null;
+    return baris ? teksAman(baris.kawasan).trim() : '';
+  }
+
+  async function kodePohonBaruServer(klien) {
+    const hasil = await klien.from('pohon').select('id');
+    if (hasil.error) throw hasil.error;
+
+    let terbesar = 0;
+    (Array.isArray(hasil.data) ? hasil.data : []).forEach((baris) => {
+      const cocok = /^PH-YOG-(\d+)$/i.exec(teksAman(baris.id).trim());
+      if (cocok) terbesar = Math.max(terbesar, parseInt(cocok[1], 10) || 0);
+    });
+    return 'PH-YOG-' + String(terbesar + 1).padStart(3, '0');
+  }
+
+  async function simpanPohonServer(data, idLama) {
+    const kodeLama = teksAman(idLama).trim().toUpperCase();
+    const baris = normalisasiDataPohon(data);
+
+    try {
+      const klien = ambilKlienSupabase();
+
+      if (kodeLama) {
+        const hasil = await klien
+          .from('pohon')
+          .update(baris)
+          .eq('id', kodeLama)
+          .select(KOLOM_DETAIL_POHON_SERVER)
+          .maybeSingle();
+        if (hasil.error) throw hasil.error;
+        if (!hasil.data) {
+          throw kesalahanData('Pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+        }
+        return petaPohonServer(hasil.data, [], null);
+      }
+
+      // Pohon baru mengikuti kawasan pohon pertama; bila belum ada, pakai default.
+      if (!baris.kawasan) {
+        baris.kawasan = await kawasanPohonPertamaServer(klien) || NAMA_TAMAN;
+      }
+
+      // Kode dihitung ulang dari database agar tidak kembar. Bentrok dicek sekali.
+      for (let percobaan = 0; percobaan < 2; percobaan += 1) {
+        const kode = await kodePohonBaruServer(klien);
+        const hasil = await klien
+          .from('pohon')
+          .insert(Object.assign({ id: kode }, baris))
+          .select(KOLOM_DETAIL_POHON_SERVER)
+          .maybeSingle();
+
+        if (!hasil.error && hasil.data) return petaPohonServer(hasil.data, [], null);
+        if (hasil.error && percobaan === 0 && adalahBentrok(hasil.error)) continue;
+        if (hasil.error) throw hasil.error;
+        throw kesalahanData('Pohon baru belum bisa disimpan. Coba lagi.', 'database');
+      }
+      throw kesalahanData('Kode pohon bentrok. Coba lagi.', 'bentrok');
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Data pohon gagal disimpan. Silakan coba lagi.');
+    }
+  }
+
+  async function hitungLaporanPohonServer(id) {
+    const kode = teksAman(id).trim().toUpperCase();
+    if (!kode) return 0;
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('laporan')
+        .select('id', { count: 'exact', head: true })
+        .eq('pohon_id', kode);
+      if (hasil.error) throw hasil.error;
+      return Number(hasil.count) || 0;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Jumlah laporan pohon gagal dicek. Silakan coba lagi.');
+    }
+  }
+
+  async function hapusPohonServer(id) {
+    const kode = teksAman(id).trim().toUpperCase();
+    if (!kode) throw kesalahanData('Pohon tidak ditemukan.', 'tidak-ditemukan');
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('pohon')
+        .delete()
+        .eq('id', kode)
+        .select('id');
+      if (hasil.error) {
+        if (String(hasil.error.code || '') === '23503' || /foreign key/i.test(teksAman(hasil.error.message))) {
+          throw kesalahanData(
+            'Pohon belum bisa dihapus karena masih memiliki laporan atau riwayat. Hubungi petugas DLH.',
+            'validasi'
+          );
+        }
+        throw hasil.error;
+      }
+      const terhapus = Array.isArray(hasil.data) ? hasil.data : [];
+      if (!terhapus.length) {
+        throw kesalahanData('Pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      }
+      return true;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Pohon gagal dihapus. Silakan coba lagi.');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Supabase: jadwal pemeliharaan dan catatan rutin
+  // ---------------------------------------------------------------------------
+
+  function tanggalIsoHariIni() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  async function muatJadwalServer() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('pohon')
+        .select('id, kawasan, lokasi_tipe, jadwal_pangkas, jenis_pohon(nama, nama_latin)')
+        .order('id', { ascending: true });
+      if (hasil.error) throw hasil.error;
+      return (Array.isArray(hasil.data) ? hasil.data : []).map((baris) => {
+        const jenis = Array.isArray(baris.jenis_pohon) ? baris.jenis_pohon[0] : baris.jenis_pohon;
+        return {
+          id: teksAman(baris.id),
+          nama: teksAman(jenis && jenis.nama) || 'Pohon',
+          namaLatin: teksAman(jenis && jenis.nama_latin),
+          kawasan: teksAman(baris.kawasan),
+          lokasiTipe: teksAman(baris.lokasi_tipe) || 'taman',
+          jadwalPangkas: teksAman(baris.jadwal_pangkas)
+        };
+      });
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Jadwal pemeliharaan gagal dimuat. Silakan coba lagi.');
+    }
+  }
+
+  async function ubahJadwalServer(id, tanggal) {
+    const kode = teksAman(id).trim().toUpperCase();
+    if (!kode) throw kesalahanData('Pohon tidak ditemukan.', 'tidak-ditemukan');
+    const tgl = teksAman(tanggal).trim();
+    if (tgl && !/^\d{4}-\d{2}-\d{2}$/.test(tgl)) {
+      throw kesalahanData('Tanggal jadwal tidak valid.', 'validasi', 'jadwalPangkas');
+    }
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('pohon')
+        .update({ jadwal_pangkas: tgl || null })
+        .eq('id', kode)
+        .select('id, jadwal_pangkas')
+        .maybeSingle();
+      if (hasil.error) throw hasil.error;
+      if (!hasil.data) throw kesalahanData('Pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      return { id: teksAman(hasil.data.id), jadwalPangkas: teksAman(hasil.data.jadwal_pangkas) };
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Jadwal pemangkasan gagal diperbarui. Silakan coba lagi.');
+    }
+  }
+
+  async function tambahCatatanServer(data) {
+    const sumber = data && typeof data === 'object' ? data : {};
+    const pohonId = teksAman(sumber.pohonId).trim().toUpperCase();
+    const jenisPekerjaan = teksAman(sumber.jenisPekerjaan).trim();
+    const tanggal = teksAman(sumber.tanggal).trim();
+    const oleh = teksAman(sumber.oleh).trim();
+    const keterangan = teksAman(sumber.keterangan).trim();
+    const jadwalBerikutnya = teksAman(sumber.jadwalPangkasBerikutnya).trim();
+    const jenisValid = ['Pemangkasan', 'Pemeriksaan kesehatan', 'Pembersihan', 'Penyiraman', 'Pemupukan', 'Penanganan hama', 'Lainnya'];
+
+    if (!pohonId) throw kesalahanData('Pilih pohon terlebih dahulu.', 'validasi', 'pohonId');
+    if (!jenisValid.includes(jenisPekerjaan)) throw kesalahanData('Pilih jenis pekerjaan.', 'validasi', 'jenisPekerjaan');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) throw kesalahanData('Tanggal tidak valid.', 'validasi', 'tanggal');
+    if (tanggal > tanggalIsoHariIni()) throw kesalahanData('Tanggal tidak boleh di masa depan.', 'validasi', 'tanggal');
+    if (!oleh) throw kesalahanData('Pilih tim yang mengerjakan.', 'validasi', 'oleh');
+    if (keterangan.length < 5 || keterangan.length > 300) {
+      throw kesalahanData('Catatan wajib 5 sampai 300 karakter.', 'validasi', 'keterangan');
+    }
+    if (jadwalBerikutnya && !/^\d{4}-\d{2}-\d{2}$/.test(jadwalBerikutnya)) {
+      throw kesalahanData('Jadwal pemangkasan berikutnya tidak valid.', 'validasi', 'jadwalPangkasBerikutnya');
+    }
+
+    try {
+      const klien = ambilKlienSupabase();
+      const baris = {
+        pohon_id: pohonId,
+        tanggal,
+        keterangan,
+        oleh,
+        jenis_pekerjaan: jenisPekerjaan,
+        sumber: 'manual',
+        laporan_id: null
+      };
+      const hasil = await klien
+        .from('riwayat_pohon')
+        .insert(baris)
+        .select('id, pohon_id, tanggal, keterangan, oleh, jenis_pekerjaan, sumber, laporan_id')
+        .maybeSingle();
+      if (hasil.error) throw hasil.error;
+      if (!hasil.data) throw kesalahanData('Catatan gagal disimpan. Silakan coba lagi.', 'database');
+
+      if (jenisPekerjaan === 'Pemangkasan' && jadwalBerikutnya) {
+        const upd = await klien.from('pohon').update({ jadwal_pangkas: jadwalBerikutnya }).eq('id', pohonId);
+        if (upd.error) throw upd.error;
+      }
+
+      return petaRiwayatServer(Object.assign({}, hasil.data, { id: hasil.data.id }));
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Catatan pekerjaan gagal disimpan. Silakan coba lagi.');
+    }
+  }
+
+  async function hapusCatatanServer(id) {
+    const kode = String(id === null || id === undefined ? '' : id).trim();
+    if (!kode) throw kesalahanData('Catatan tidak ditemukan.', 'tidak-ditemukan');
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('riwayat_pohon')
+        .delete()
+        .eq('id', kode)
+        .eq('sumber', 'manual')
+        .select('id');
+      if (hasil.error) throw hasil.error;
+      const terhapus = Array.isArray(hasil.data) ? hasil.data : [];
+      if (!terhapus.length) {
+        throw kesalahanData('Catatan tidak ditemukan atau tidak bisa dihapus.', 'tidak-ditemukan');
+      }
+      return true;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Catatan gagal dihapus. Silakan coba lagi.');
+    }
+  }
+
+  async function muatCatatanTerbaruServer(idPohon) {
+    try {
+      const klien = ambilKlienSupabase();
+      let query = klien
+        .from('riwayat_pohon')
+        .select('id, pohon_id, tanggal, keterangan, oleh, jenis_pekerjaan, sumber, laporan_id, pohon(id, jenis_pohon(nama))')
+        .order('tanggal', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(20);
+      const filter = teksAman(idPohon).trim().toUpperCase();
+      if (filter) query = query.eq('pohon_id', filter);
+      const hasil = await query;
+      if (hasil.error) throw hasil.error;
+      return (Array.isArray(hasil.data) ? hasil.data : []).map((baris) => {
+        const pohon = Array.isArray(baris.pohon) ? baris.pohon[0] : baris.pohon;
+        const jenis = pohon && (Array.isArray(pohon.jenis_pohon) ? pohon.jenis_pohon[0] : pohon.jenis_pohon);
+        return {
+          id: baris.id,
+          pohonId: teksAman(baris.pohon_id),
+          namaPohon: teksAman(jenis && jenis.nama) || 'Pohon',
+          tanggal: teksAman(baris.tanggal),
+          keterangan: teksAman(baris.keterangan),
+          oleh: teksAman(baris.oleh),
+          jenisPekerjaan: teksAman(baris.jenis_pekerjaan),
+          sumber: teksAman(baris.sumber),
+          laporanId: baris.laporan_id || null
+        };
+      });
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalPohon(kesalahan, 'Catatan pekerjaan gagal dimuat. Silakan coba lagi.');
+    }
+  }
+
+  function petaLaporanServer(baris) {
+    return {
+      id: baris.id,
+      kode: teksAman(baris.kode).trim().toUpperCase(),
+      idPohon: teksAman(baris.pohon_id).trim().toUpperCase(),
+      deskripsi: teksAman(baris.deskripsi),
+      fotoPath: teksAman(baris.foto_path),
+      waktu: teksAman(baris.dibuat_pada),
+      tahap: Math.min(5, Math.max(1, Number(baris.tahap) || 1)),
+      subTahap: teksAman(baris.sub_tahap),
+      tim: teksAman(baris.tim),
+      status: teksAman(baris.status) || 'aktif',
+      alasanStatus: teksAman(baris.alasan_status),
+      laporanUtamaId: baris.laporan_utama_id || null,
+      catatanPelapor: teksAman(baris.catatan_pelapor),
+      catatanHasil: teksAman(baris.catatan_hasil),
+      perkiraanSelesai: teksAman(baris.perkiraan_selesai),
+      diperbaruiPada: teksAman(baris.diperbarui_pada)
+    };
+  }
+
+  const KOLOM_LAPORAN_SERVER =
+    'id, kode, pohon_id, deskripsi, foto_path, dibuat_pada, tahap, sub_tahap, tim, ' +
+    'status, alasan_status, laporan_utama_id, catatan_pelapor, catatan_hasil, ' +
+    'perkiraan_selesai, diperbarui_pada';
+
+  async function muatLaporanServer() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('laporan')
+        .select(KOLOM_LAPORAN_SERVER)
+        .order('dibuat_pada', { ascending: false })
+        .order('id', { ascending: false });
+      if (hasil.error) throw hasil.error;
+
+      return (Array.isArray(hasil.data) ? hasil.data : []).map(petaLaporanServer);
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalDasbor(kesalahan, 'Laporan warga gagal dimuat. Silakan coba lagi beberapa saat.');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Supabase: tindak lanjut laporan oleh petugas
+  // ---------------------------------------------------------------------------
+
+  const PEMETAAN_PERUBAHAN = Object.freeze({
+    tahap: 'tahap',
+    subTahap: 'sub_tahap',
+    tim: 'tim',
+    catatanHasil: 'catatan_hasil',
+    status: 'status',
+    alasanStatus: 'alasan_status',
+    laporanUtamaId: 'laporan_utama_id',
+    catatanPelapor: 'catatan_pelapor',
+    perkiraanSelesai: 'perkiraan_selesai'
+  });
+  const KOLOM_OPSIONAL_KOSONG = Object.freeze([
+    'tim', 'alasan_status', 'laporan_utama_id', 'catatan_pelapor', 'perkiraan_selesai'
+  ]);
+
+  function normalisasiPerubahanLaporan(perubahan) {
+    const sumber = perubahan && typeof perubahan === 'object' ? perubahan : {};
+    const baris = {};
+
+    Object.keys(PEMETAAN_PERUBAHAN).forEach((kunci) => {
+      if (!Object.prototype.hasOwnProperty.call(sumber, kunci)) return;
+      const kolom = PEMETAAN_PERUBAHAN[kunci];
+      let nilai = sumber[kunci];
+
+      if (nilai === null || nilai === undefined ||
+          (KOLOM_OPSIONAL_KOSONG.includes(kolom) && String(nilai).trim() === '')) {
+        baris[kolom] = null;
+        return;
+      }
+
+      if (kunci === 'tahap') {
+        nilai = Number(nilai);
+        if (!Number.isInteger(nilai) || nilai < 1 || nilai > 5) {
+          throw kesalahanData('Tahap laporan tidak valid.', 'validasi');
+        }
+      } else if (kunci === 'subTahap') {
+        nilai = String(nilai).trim();
+        if (!SUB_TAHAP_SERVER.includes(nilai)) {
+          throw kesalahanData('Sub-tahap pengerjaan tidak valid.', 'validasi');
+        }
+      } else if (kunci === 'tim') {
+        nilai = String(nilai).trim();
+        if (!TIM.includes(nilai)) {
+          throw kesalahanData('Tim lapangan tidak valid.', 'validasi');
+        }
+      } else if (kunci === 'status') {
+        nilai = String(nilai).trim();
+        if (!STATUS_LAPORAN.includes(nilai)) {
+          throw kesalahanData('Status laporan tidak valid.', 'validasi');
+        }
+      } else if (kunci === 'laporanUtamaId') {
+        nilai = String(nilai).trim();
+        if (!/^\d+$/.test(nilai)) {
+          throw kesalahanData('Pilihan laporan utama tidak valid.', 'validasi');
+        }
+      } else if (kunci === 'perkiraanSelesai') {
+        nilai = String(nilai).trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(nilai)) {
+          throw kesalahanData('Perkiraan selesai harus berupa tanggal.', 'validasi');
+        }
+      } else {
+        nilai = String(nilai).trim();
+        if (nilai.length > 300) {
+          throw kesalahanData('Teks maksimal 300 karakter.', 'validasi');
+        }
+        if ((kunci === 'catatanHasil' || kunci === 'alasanStatus') && nilai.length < 5) {
+          throw kesalahanData('Teks minimal 5 karakter.', 'validasi');
+        }
+      }
+      baris[kolom] = nilai;
+    });
+
+    if (!Object.keys(baris).length) {
+      throw kesalahanData('Tidak ada perubahan laporan yang disimpan.', 'validasi');
+    }
+    return baris;
+  }
+
+  function klasifikasiGagalUbahLaporan(kesalahan) {
+    const asli = kesalahan || {};
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+
+    if (/sedang diubah petugas lain/i.test(pesanAsli)) {
+      return kesalahanData('Laporan sudah diubah petugas lain. Muat ulang.', 'bentrok');
+    }
+    if (/laporan utama/i.test(pesanAsli)) {
+      return kesalahanData(
+        'Laporan utama tidak valid. Pilih laporan aktif lain pada pohon yang sama.',
+        'database'
+      );
+    }
+    if (/catatan hasil wajib/i.test(pesanAsli)) {
+      return kesalahanData('Catatan hasil wajib diisi minimal 5 karakter.', 'validasi');
+    }
+    if (/duplikat atau tidak valid tidak bisa/i.test(pesanAsli)) {
+      return kesalahanData('Laporan duplikat atau tidak valid tidak bisa dilanjutkan.', 'database');
+    }
+    const klasifikasi = klasifikasiGagalDasbor(
+      kesalahan,
+      'Perubahan laporan gagal disimpan. Silakan coba lagi.'
+    );
+    if (klasifikasi.kode === 'akses') {
+      return kesalahanData('Perubahan laporan tidak diizinkan. Hubungi petugas DLH.', 'akses');
+    }
+    return klasifikasi;
+  }
+
+  // Update hanya terjadi bila tahap laporan masih sama seperti saat dibaca.
+  // Bila ada petugas lain yang lebih dulu mengubah, .select() mengembalikan 0 baris.
+  async function ubahLaporanServer(id, perubahan, tahapLama) {
+    const kunci = String(id === null || id === undefined ? '' : id).trim();
+    const tahapSaatIni = Number(tahapLama);
+    if (!/^\d+$/.test(kunci) ||
+        !Number.isInteger(tahapSaatIni) || tahapSaatIni < 1 || tahapSaatIni > 5) {
+      throw kesalahanData('Laporan tidak ditemukan. Muat ulang daftar.', 'validasi');
+    }
+    const baris = normalisasiPerubahanLaporan(perubahan);
+
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien
+        .from('laporan')
+        .update(baris)
+        .eq('id', kunci)
+        .eq('tahap', tahapSaatIni)
+        .select(KOLOM_LAPORAN_SERVER);
+
+      if (hasil.error) throw hasil.error;
+      const terubah = Array.isArray(hasil.data) ? hasil.data : [];
+      if (terubah.length !== 1) {
+        throw kesalahanData('Laporan sudah diubah petugas lain. Muat ulang.', 'bentrok');
+      }
+      return petaLaporanServer(terubah[0]);
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalUbahLaporan(kesalahan);
+    }
+  }
+
+  async function urlFotoLaporan(path) {
+    const namaBerkas = teksAman(path).trim();
+    if (!namaBerkas) throw kesalahanData('Foto laporan tidak tersedia.', 'foto');
+
+    try {
+      const klien = ambilKlienSupabase();
+      // Tautan hanya berlaku 5 menit; pemanggil membuat ulang saat dialog dibuka.
+      const hasil = await klien.storage
+        .from('foto-laporan')
+        .createSignedUrl(namaBerkas, 300);
+      if (hasil.error) throw hasil.error;
+      const tautan = hasil.data && hasil.data.signedUrl;
+      if (!tautan) throw kesalahanData('Foto laporan tidak dapat ditampilkan.', 'foto');
+      return tautan;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalDasbor(
+        kesalahan,
+        'Foto laporan tidak dapat ditampilkan. Silakan buka kembali detail laporan.'
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Supabase: kirim laporan warga (unggah foto lalu panggil RPC)
+  // ---------------------------------------------------------------------------
+
+  function dataUrlKeBlob(dataUrl) {
+    const cocok = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(String(dataUrl || ''));
+    if (!cocok) {
+      throw kesalahanData('Foto laporan belum tersedia. Ambil foto terlebih dahulu.', 'foto');
+    }
+    if (!String(cocok[1] || 'image/jpeg').toLowerCase().startsWith('image/')) {
+      throw kesalahanData('Foto laporan harus berupa gambar.', 'foto');
+    }
+
+    let biner;
+    try {
+      biner = cocok[2] ? atob(cocok[3]) : decodeURIComponent(cocok[3]);
+    } catch (kesalahan) {
+      throw kesalahanData('Foto tidak dapat dibaca. Coba foto lain.', 'foto');
+    }
+    const byte = new Uint8Array(biner.length);
+    for (let i = 0; i < biner.length; i += 1) byte[i] = biner.charCodeAt(i);
+    return new Blob([byte], { type: 'image/jpeg' });
+  }
+
+  function gambarDariDataUrl(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const gambar = new Image();
+      gambar.onerror = () => reject(kesalahanData('Foto tidak dapat dibaca. Coba foto lain.', 'foto'));
+      gambar.onload = () => resolve(gambar);
+      gambar.src = String(dataUrl || '');
+    });
+  }
+
+  function dataUrlDariGambar(gambar, kualitas) {
+    const sisi = Math.max(gambar.naturalWidth, gambar.naturalHeight);
+    if (!sisi) throw kesalahanData('Ukuran foto tidak valid. Coba foto lain.', 'foto');
+    const skala = Math.min(1, SISI_MAKS_LOPORAN / sisi);
+    const lebar = Math.max(1, Math.round(gambar.naturalWidth * skala));
+    const tinggi = Math.max(1, Math.round(gambar.naturalHeight * skala));
+    const kanvas = document.createElement('canvas');
+    kanvas.width = lebar;
+    kanvas.height = tinggi;
+    const konteks = kanvas.getContext('2d');
+    if (!konteks) throw kesalahanData('Browser tidak dapat memproses foto.', 'foto');
+    konteks.fillStyle = '#FFFFFF';
+    konteks.fillRect(0, 0, lebar, tinggi);
+    konteks.drawImage(gambar, 0, 0, lebar, tinggi);
+    return kanvas.toDataURL('image/jpeg', kualitas);
+  }
+
+  async function siapkanFotoLaporan(fotoDataUrl) {
+    const foto = dataUrlKeBlob(fotoDataUrl);
+    if (foto.size <= BATAS_FOTO_LOPORAN) return foto;
+
+    // Foto besar dikompres ulang: kualitas 0.6, lalu 0.5 bila masih > 1 MB.
+    const gambar = await gambarDariDataUrl(fotoDataUrl);
+    for (const kualitas of [0.6, 0.5]) {
+      const hasil = dataUrlKeBlob(dataUrlDariGambar(gambar, kualitas));
+      if (hasil.size <= BATAS_FOTO_LOPORAN) return hasil;
+    }
+    throw kesalahanData('Foto masih terlalu besar (maksimal 1 MB). Coba foto lain.', 'foto');
+  }
+
+  function klasifikasiGagalLaporan(kesalahan) {
+    const asli = kesalahan || {};
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+
+    if (/sedang ditangani/i.test(pesanAsli)) {
+      return kesalahanData(
+        'Pohon sedang ditangani petugas. Halaman ini akan kembali normal setelah perawatan selesai.',
+        'sedang-ditangani'
+      );
+    }
+    if (/3 laporan.*menunggu|menunggu.*3 laporan/i.test(pesanAsli)) {
+      return kesalahanData(
+        'Sudah ada 3 laporan menunggu untuk pohon ini. Petugas akan segera memeriksanya.',
+        'penuh'
+      );
+    }
+    if (/terlalu banyak laporan/i.test(pesanAsli)) {
+      return kesalahanData('Terlalu banyak laporan untuk pohon ini. Coba lagi nanti.', 'terlalu-banyak');
+    }
+    if (gagalJaringan(asli, pesanAsli)) {
+      return kesalahanData('Koneksi internet sedang bermasalah. Periksa jaringan lalu coba lagi.', 'jaringan');
+    }
+    return kesalahanData('Laporan belum bisa dikirim. Silakan coba lagi beberapa saat.', 'database');
+  }
+
+  async function kirimLaporanServer(masukan) {
+    const sumber = masukan || {};
+    const idPohon = teksAman(sumber.idPohon).trim().toUpperCase();
+    const deskripsi = teksAman(sumber.deskripsi).trim();
+    if (!idPohon) throw kesalahanData('Pohon tidak ditemukan.', 'tidak-ditemukan');
+    if (deskripsi.length < 10 || deskripsi.length > 500) {
+      throw kesalahanData('Deskripsi harus 10 sampai 500 karakter.', 'validasi');
+    }
+
+    try {
+      const klien = ambilKlienSupabase();
+      if (!window.crypto || typeof window.crypto.randomUUID !== 'function') {
+        throw kesalahanData('Browser belum mendukung pengiriman laporan. Gunakan browser versi terbaru.', 'browser');
+      }
+
+      const foto = await siapkanFotoLaporan(sumber.fotoDataUrl);
+      const path = idPohon + '/' + window.crypto.randomUUID() + '.jpg';
+      const unggah = await klien.storage
+        .from('foto-laporan')
+        .upload(path, foto, { contentType: 'image/jpeg', cacheControl: '3600', upsert: false });
+      if (unggah.error) throw klasifikasiGagalLaporan(unggah.error);
+
+      const hasil = await klien.rpc('buat_laporan', {
+        p_pohon_id: idPohon,
+        p_deskripsi: deskripsi,
+        p_foto_path: path
+      });
+      if (hasil.error) {
+        // Laporan ditolak: foto yang sudah diunggah dibersihkan sebisanya.
+        try {
+          await klien.storage.from('foto-laporan').remove([path]);
+        } catch (bersih) {
+          // Pembersihan gagal tidak mengubah pesan error untuk warga.
+        }
+        throw klasifikasiGagalLaporan(hasil.error);
+      }
+
+      const data = hasil.data || {};
+      const kode = teksAman(data.kode).trim().toUpperCase();
+      const sandi = teksAman(data.sandi).trim().toUpperCase();
+      if (!kode || !sandi) {
+        throw kesalahanData('Laporan belum bisa dikonfirmasi. Silakan coba lagi.', 'database');
+      }
+      return { kode, sandi };
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalLaporan(kesalahan);
+    }
+  }
+
+  async function statusFormLaporServer(id) {
+    const kode = teksAman(id).trim().toUpperCase();
+    if (!kode) return { terbuka: true, alasan: null, menunggu: 0 };
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien.rpc('status_form_lapor', { p_pohon_id: kode });
+      if (hasil.error || !hasil.data) return { terbuka: true, alasan: null, menunggu: 0 };
+      const data = hasil.data;
+      return {
+        terbuka: data.terbuka !== false,
+        alasan: ['sedang_ditangani', 'penuh'].includes(data.alasan) ? data.alasan : null,
+        menunggu: Number(data.menunggu) || 0
+      };
+    } catch (kesalahan) {
+      // Status hanya penanda: form tetap bisa dicoba bila RPC gagal.
+      return { terbuka: true, alasan: null, menunggu: 0 };
+    }
+  }
+
+  async function cekLaporanServer(kode, sandi) {
+    const kodeLaporan = teksAman(kode).trim().toUpperCase();
+    // Sandi dibaca sekali untuk RPC, lalu dibuang oleh pemanggil.
+    const sandiLaporan = teksAman(sandi).trim().toUpperCase();
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien.rpc('cek_laporan', {
+        p_kode: kodeLaporan,
+        p_sandi: sandiLaporan
+      });
+      if (hasil.error) throw klasifikasiGagalCek(hasil.error);
+
+      const data = hasil.data || {};
+      if (data.ok !== true) {
+        if (data.alasan === 'terkunci') {
+          throw kesalahanData('Terlalu banyak percobaan. Coba lagi 15 menit lagi.', 'terkunci');
+        }
+        throw kesalahanData('ID atau sandi tidak cocok', 'salah');
+      }
+
+      const riwayat = Array.isArray(data.riwayat) ? data.riwayat : [];
+      return {
+        kode: teksAman(data.kode).trim().toUpperCase() || kodeLaporan,
+        pohonId: teksAman(data.pohon_id).trim().toUpperCase(),
+        deskripsi: teksAman(data.deskripsi),
+        status: teksAman(data.status) || 'aktif',
+        alasanStatus: teksAman(data.alasan_status),
+        digabung: data.digabung === true,
+        tahap: Math.min(5, Math.max(1, Number(data.tahap) || 1)),
+        subTahap: teksAman(data.sub_tahap),
+        catatan: teksAman(data.catatan),
+        perkiraanSelesai: teksAman(data.perkiraan_selesai),
+        dibuatPada: teksAman(data.dibuat_pada),
+        riwayat: riwayat.map((item) => ({
+          tahap: Math.min(5, Math.max(1, Number(item.tahap) || 1)),
+          keterangan: teksAman(item.keterangan),
+          waktu: teksAman(item.waktu)
+        }))
+      };
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalCek(kesalahan);
+    }
+  }
+
+  function klasifikasiGagalCek(kesalahan) {
+    const asli = kesalahan || {};
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+    if (gagalJaringan(asli, pesanAsli)) {
+      return kesalahanData(
+        'Koneksi internet sedang bermasalah. Periksa jaringan lalu coba lagi.',
+        'jaringan'
+      );
+    }
+    // Pesan teknis database sengaja tidak diteruskan ke halaman.
+    return kesalahanData('Laporan belum bisa dicek. Silakan coba lagi beberapa saat.', 'database');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Supabase: login petugas
+  // ---------------------------------------------------------------------------
+
+  function rincianSesi(sesi) {
+    if (!sesi || !sesi.user) return null;
+    const email = teksAman(sesi.user.email).trim();
+    return email ? { email, pengguna: sesi.user } : null;
+  }
+
+  async function masuk(email, sandi) {
+    // Kata sandi hanya dibaca sekali untuk dikirim ke Supabase Auth.
+    const alamat = teksAman(email).trim().toLowerCase();
+    const kataSandi = teksAman(sandi);
+    const pesanSalah = 'Email atau sandi salah';
+
+    if (!alamat || !kataSandi) throw kesalahanData(pesanSalah, 'kredensial');
+
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien.auth.signInWithPassword({
+        email: alamat,
+        password: kataSandi
+      });
+      if (hasil.error) throw kesalahanData(pesanSalah, 'kredensial');
+
+      const sesi = hasil.data && hasil.data.session;
+      const rincian = rincianSesi(sesi);
+      if (!rincian) throw kesalahanData(pesanSalah, 'kredensial');
+      return rincian;
+    } catch (kesalahan) {
+      // Detail error sengaja tidak diteruskan agar tidak membocorkan akun.
+      if (kesalahan && kesalahan.kode === 'kredensial') throw kesalahan;
+      throw kesalahanData(pesanSalah, 'kredensial');
+    }
+  }
+
+  async function ambilSesi() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien.auth.getSession();
+      if (hasil.error) return null;
+      return rincianSesi(hasil.data && hasil.data.session);
+    } catch (kesalahan) {
+      // Konfigurasi atau jaringan bermasalah dianggap sebagai tidak ada sesi.
+      return null;
+    }
+  }
+
+  async function keluar() {
+    try {
+      const klien = ambilKlienSupabase();
+      const hasil = await klien.auth.signOut();
+      return hasil.error ? { ok: false, pesan: 'Gagal keluar. Coba lagi.' } : { ok: true };
+    } catch (kesalahan) {
+      return { ok: false, pesan: 'Gagal keluar. Coba lagi.' };
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // API publik
   // ---------------------------------------------------------------------------
 
@@ -792,6 +2001,8 @@
     LABEL_TAHAP,
     LABEL_PROGRES,
     SUB_TAHAP,
+    SUB_TAHAP_SERVER,
+    LABEL_SUB_TAHAP,
     TIM,
     dataAwal,
     muatData,
@@ -801,6 +2012,29 @@
     getSemuaPohon,
     getPohon,
     muatPohonServer,
+    muatSemuaPohonServer,
+    muatDaftarPohonServer,
+    muatJenisServer,
+    muatJenisLengkapServer,
+    simpanJenisServer,
+    hapusJenisServer,
+    muatJadwalServer,
+    ubahJadwalServer,
+    tambahCatatanServer,
+    hapusCatatanServer,
+    muatCatatanTerbaruServer,
+    simpanPohonServer,
+    hitungLaporanPohonServer,
+    hapusPohonServer,
+    muatLaporanServer,
+    ubahLaporanServer,
+    urlFotoLaporan,
+    statusFormLaporServer,
+    kirimLaporanServer,
+    cekLaporanServer,
+    masuk,
+    keluar,
+    ambilSesi,
     getSemuaLaporan,
     getLaporan,
     laporanUntukPohon,
@@ -817,6 +2051,7 @@
     formatJamWIB,
     waktuRelatif,
     labelTahap,
+    labelSubTahap,
     labelTahapLengkap,
     perkiraanSelesai
   });
