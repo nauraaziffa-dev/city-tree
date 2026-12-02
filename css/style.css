@@ -1484,6 +1484,29 @@ button {
   background: #111811;
 }
 
+.kamera-tampil {
+  position: relative;
+}
+
+/* Kedipan putih singkat saat foto diambil. */
+.kamera-tampil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--putih);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kamera-tampil.kedip::after {
+  animation: kedip-rana 150ms ease-out;
+}
+
+@keyframes kedip-rana {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
+}
+
 .kamera-tampil video,
 .kamera-hasil img {
   display: block;
@@ -1516,6 +1539,73 @@ button {
 
 .kamera-aksi {
   margin-top: 14px;
+}
+
+/* Tombol rana: lingkaran putih 72 px dengan cincin luar tipis. */
+.kamera-aksi #tombol-jepret {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--putih);
+  box-shadow:
+    0 0 0 2px rgba(45, 90, 39, 0.32),
+    0 4px 12px rgba(17, 24, 17, 0.2);
+  font-size: 0;
+  line-height: 0;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Saat pratinjau aktif, rana berada tepat di tengah bawah video. */
+.kamera-aksi:has(#tombol-jepret:not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.kamera-aksi:has(#tombol-jepret:not([hidden])) #tombol-jepret {
+  grid-column: 2;
+}
+
+.kamera-aksi:has(#tombol-jepret:not([hidden])) #tombol-batal-kamera {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.kamera-aksi #tombol-jepret:active {
+  transform: scale(0.94);
+  box-shadow:
+    0 0 0 2px rgba(45, 90, 39, 0.32),
+    0 2px 6px rgba(17, 24, 17, 0.2);
+}
+
+.kamera-aksi #tombol-jepret:disabled {
+  opacity: 0.55;
+}
+
+.kamera-aksi #tombol-jepret:focus-visible {
+  outline: 3px solid var(--hijau-sage);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kamera-tampil.kedip::after {
+    animation: none;
+  }
+
+  .kamera-aksi #tombol-jepret {
+    transition: none;
+  }
+
+  .kamera-aksi #tombol-jepret:active {
+    transform: none;
+  }
 }
 
 @media (min-width: 640px) {

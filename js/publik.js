@@ -707,10 +707,22 @@
     const tombolCobaLagi = document.getElementById('tombol-coba-lagi-kamera');
     const tombolBatal = document.getElementById('tombol-batal-kamera');
     const tombolTutup = document.getElementById('tombol-tutup-kamera');
+    const judulKamera = document.getElementById('judul-dialog-kamera');
+    const deskripsiKamera = document.getElementById('deskripsi-dialog-kamera');
 
     if (!video || !tampil || !hasil || !gambarHasil || !errorKamera || !cadangan ||
         !inputCadangan || !tombolJepret || !tombolFotoUlang || !tombolPakaiFoto ||
         !tombolCobaLagi || !tombolBatal || !tombolTutup) return;
+
+    // Teks panel disesuaikan di sini agar halaman lain tidak perlu diubah.
+    if (judulKamera) judulKamera.textContent = 'Ambil Foto Pohon';
+    if (deskripsiKamera) {
+      deskripsiKamera.textContent = 'Arahkan kamera ke kondisi pohon, lalu tekan tombol rana.';
+    }
+    tombolJepret.textContent = '';
+    tombolJepret.setAttribute('aria-label', 'Ambil foto');
+    tombolFotoUlang.textContent = 'Ulangi';
+    tombolPakaiFoto.textContent = 'Gunakan Foto';
 
     let aliran = null;
     let dataHasil = null;
@@ -718,6 +730,19 @@
     let saatPakai = null;
     let sedangMemproses = false;
     let permintaanKamera = 0;
+    let pengaturKedip = null;
+
+    function kedipkanRana() {
+      if (pengaturKedip) window.clearTimeout(pengaturKedip);
+      tampil.classList.remove('kedip');
+      // Memaksa reflow agar animasi dapat diputar ulang pada jepretan berikutnya.
+      void tampil.offsetWidth;
+      tampil.classList.add('kedip');
+      pengaturKedip = window.setTimeout(() => {
+        tampil.classList.remove('kedip');
+        pengaturKedip = null;
+      }, 170);
+    }
 
     function hentikanKamera() {
       if (aliran) {
@@ -840,6 +865,7 @@
         return;
       }
 
+      kedipkanRana();
       sedangMemproses = true;
       tombolJepret.disabled = true;
       try {
