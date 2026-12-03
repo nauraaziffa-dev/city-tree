@@ -1,98 +1,72 @@
 # Sistem Informasi Pohon Perkotaan Yogyakarta
 
-Prototipe web untuk proyek Smart City **Dinas Lingkungan Hidup (DLH) Kota Yogyakarta**. Warga bisa melihat informasi pohon lewat QR dan melapor secara anonim. Petugas DLH memantau pohon, menangani laporan, dan mengelola data pohon lewat dashboard.
+Prototipe web interaktif untuk proyek Smart City, Dinas Lingkungan Hidup Kota Yogyakarta. Aplikasi ini menampilkan informasi pohon, laporan warga anonim, dan dashboard petugas DLH dalam satu kawasan contoh, yaitu **Kawasan Taman Malioboro** (pohon di dalam taman dan di jalan sekitar).
 
-Dibuat dengan HTML, CSS, dan JavaScript murni. **Tanpa backend**: semua data tersimpan di browser (`localStorage`).
+Dibuat dengan HTML, CSS, dan JavaScript murni (vanilla). Tidak memakai framework, backend, maupun library peta. Data demo disimpan di `localStorage` browser.
 
-## Fitur
+## Progres
 
-**Halaman publik (`index.html?id=PH-YOG-042`)**
-- Info pohon: nama, nama Latin, status berwarna, usia, daya resapan air, jadwal pemangkasan, tingkat kesehatan, manfaat, dan riwayat pemeliharaan.
-- Lapor anonim tanpa login: tulis masalah dengan kata-kata sendiri (wajib) dan ambil foto langsung dari kamera (wajib).
-- Penanda progres 5 bulatan saat pohon sedang dikerjakan. Setelah selesai, halaman kembali normal.
+**Progres: Hal 1 selesai, Hal 2 selesai, Hal 3 selesai (termasuk tabel Data Pohon di dashboard).**
 
-**Halaman kawasan (`taman.html`)**
-- Daftar semua pohon di kawasan (di dalam taman dan di jalan sekitar taman), dengan pencarian kode. Dipakai saat QR di pohon rusak, lewat QR di papan informasi taman.
+- Penamaan tampilan memakai "Kawasan" karena daftar mencakup pohon di dalam taman dan di jalan sekitar. Nama file `taman.html` dan nilai `lokasiTipe` (`taman`/`jalan`) tidak diubah.
+- Data demo memakai `DATA_VERSION` 2 dan otomatis dimuat ulang dari `data.js` bila versi di `localStorage` berbeda.
+- 13 pohon tersebar: 8 pohon di dalam Taman Malioboro dan 5 pohon di jalan sekeliling taman. Setiap pohon memiliki `lokasiTipe` (`taman` atau `jalan`).
+- `taman.html` menampilkan **semua** pohon dalam dua bagian: "Di dalam taman (n)" dan "Di jalan sekitar taman (n)", dihitung otomatis dari `lokasiTipe`. Setiap pohon tetap dapat dibuka lewat `index.html?id=<kode>` dan dicari di dashboard.
+- Peta SVG dapat di-zoom (1x–4x) dan digeser memakai tombol `+`/`-`/`Reset tampilan`, roda mouse, drag, atau pinch dua jari. Ukuran pin tetap, label ID muncul mulai zoom 2x, dan pencarian ID memusatkan peta ke pin.
+- Dashboard petugas dapat menambah, mengubah, dan menghapus data pohon. Kode pohon dibuat otomatis berurutan, posisi pin dipilih dengan klik di peta, dan penghapusan memakai konfirmasi (disertai peringatan bila pohon masih punya laporan).
+- Di bawah peta dashboard terdapat kartu **Data Pohon**: satu tabel seluruh pohon dengan kolom cari (kode/nama), filter status, filter lokasi, dan tombol Tambah Pohon. Klik baris menyorot dan memusatkan pin; klik pin menyorot barisnya. Tambah dan Ubah memakai dialog form yang sama (dibuka non-modal agar peta tetap bisa diklik untuk memilih pin).
 
-**Dashboard petugas (`dashboard.html`)**
-- Metrik pohon, peta lokasi yang bisa di-zoom dan digeser, dan notifikasi laporan terbaru.
-- **Data Pohon:** peta dan tabel dalam satu halaman. Tambah, ubah, dan hapus pohon, dengan posisi pin dipilih lewat klik di peta.
-- **Daftar Laporan Warga:** verifikasi, tugaskan tim, mulai pengerjaan (Survei, Pengerjaan, Pemeriksaan akhir), lalu tandai selesai.
+## Menjalankan
 
-## Cara menjalankan
+1. Buka `index.html` langsung di browser, atau jalankan server statis sederhana dari folder ini:
+   ```bash
+   python -m http.server 8000
+   ```
+   lalu buka `http://localhost:8000`.
+2. Halaman publik: `index.html?id=PH-YOG-042`.
+3. Daftar pohon satu kawasan: `taman.html`.
+4. Dashboard petugas: `dashboard.html`.
 
-Butuh browser modern. Tidak perlu instalasi apa pun.
+## Cara menguji
 
-**Dengan VS Code (disarankan)**
-1. Buka folder proyek di VS Code.
-2. Pasang ekstensi **Live Server**.
-3. Klik kanan `index.html`, lalu pilih **Open with Live Server**.
+1. Buka `dashboard.html`, klik **Reset data demo**, lalu pastikan 13 pin tersebar: 8 di dalam area taman dan 5 di jalan sekeliling.
+2. Uji zoom: klik `+` sampai batas 4x dan `-` sampai 1x, gunakan roda mouse di atas peta, drag untuk menggeser, dan cubit dua jari pada layar sentuh. Klik **Reset tampilan** untuk kembali ke 1x.
+3. Pada zoom 2x ke atas, label ID pohon muncul. Klik salah satu pin untuk membuka panel detail (label "Kawasan" menampilkan nama kawasan).
+4. Cari `PH-YOG-008` (pohon jalan) di kolom pencarian dashboard: peta harus memusatkan dan men-zoom ke pin tersebut, lalu panel detail terbuka.
+5. Buka `taman.html`: kartu hijau berjudul "Kawasan Taman Malioboro", lalu dua bagian "Di dalam taman (8)" dan "Di jalan sekitar taman (5)" dengan total 13 pohon. Cari `PH-YOG-008` di kolom pencarian: pohon jalan itu harus muncul. Buka `index.html?id=PH-YOG-042` dan `index.html?id=PH-YOG-008`: keduanya harus menampilkan detail pohon, bukan pesan "Pohon tidak ditemukan".
+6. **Tabel Data Pohon.** Di bawah peta, kartu **Data Pohon** menampilkan 13 baris dengan kolom kode, nama, nama Latin, lokasi (Di dalam taman / Di jalan sekitar taman), status (pil berwarna), tingkat kesehatan, dan aksi Ubah/Hapus. Ketik `PH-YOG-008` di kolom cari: tabel hanya menampilkan pohon itu. Kosongkan cari, lalu pilih filter **Lokasi = Di jalan sekitar taman**: tersisa 5 baris. Pilih filter **Status = Perlu Perhatian** dan pastikan baris sesuai. Klik salah satu baris: baris tersorot dan peta memusatkan/men-zoom ke pin pohon itu. Klik pin pohon lain di peta: baris pohon tersebut ikut tersorot di tabel. (Pada layar sempit, tabel dapat digeser horizontal.)
+7. **Tambah Pohon.** Klik **Tambah Pohon** (di kepala dashboard atau di atas tabel). Isi minimal Nama (mis. "Pohon Uji") dan Tingkat kesehatan (mis. 80). Perhatikan kolom Kode terisi otomatis (`PH-YOG-043`) dan tidak bisa diubah. Klik pada peta untuk memilih posisi pin (muncul penanda pin sementara; peta tetap bisa di-zoom/geser karena dialog bersifat non-modal). Pilih Lokasi (`taman`/`jalan`), lalu klik **Simpan Pohon**: baris baru muncul di tabel, jumlah pohon dan metrik naik menjadi 14, pin baru muncul, dan panel detailnya terbuka.
+8. **Validasi.** Klik **Tambah Pohon** lagi, biarkan Nama kosong dan isi kesehatan `150`, lalu **Simpan Pohon**: muncul pesan error pada kolom Nama dan Kesehatan dan data tidak tersimpan. Tutup dengan **Batal** (atau tombol Esc).
+9. **Ubah & Hapus.** Cari `PH-YOG-043` di tabel, klik barisnya, lalu **Ubah**: ubah Nama dan Kesehatan, simpan, dan pastikan nilai di tabel berubah sedangkan kode tetap. Klik **Hapus**: muncul dialog konfirmasi; klik **Hapus Pohon** dan jumlah kembali 13.
+10. **Peringatan laporan.** Cari `PH-YOG-003` (punya laporan `LAP-001`), klik **Hapus**: dialog menampilkan peringatan bahwa laporan warga ikut terhapus. Klik **Batal** agar data tidak berubah.
+11. **Reset.** Klik **Reset data demo**: kembali ke 13 pohon dan 4 laporan, form tertutup, kolom cari dan filter dikosongkan, dan peta menampilkan 13 pin. Pohon baru (`PH-YOG-043`) juga dapat dibuka lewat `index.html?id=PH-YOG-043` dan tampil di `taman.html` pada bagian sesuai `lokasiTipe`.
 
-**Atau lewat terminal** (butuh Python)
-```
-python -m http.server 8000
-```
-lalu buka `http://localhost:8000`.
+## Halaman
 
-> **Penting:** buka lewat `localhost` atau `127.0.0.1`, jangan klik dua kali file `.html`. Browser hanya mengizinkan kamera di alamat yang aman (`https://` atau `localhost`).
+- `index.html` — info satu pohon, riwayat pemeliharaan, progres laporan, dan form lapor anonim.
+- `taman.html` — daftar pohon dalam satu kawasan (di dalam taman dan di jalan sekitar), pencarian kode, dan simulasi scan QR.
+- `dashboard.html` — metrik, peta SVG satu kawasan, notifikasi laporan terbaru, menu Daftar Laporan Warga, dan kartu **Data Pohon** (tabel + cari/filter + kelola tambah/ubah/hapus).
+- `css/style.css` — seluruh gaya tampilan.
+- `js/data.js` — data contoh dan fungsi baca/tulis `localStorage`.
+- `js/publik.js`, `js/taman.js`, `js/dashboard.js` — logika tiap halaman.
+- `SPEC.md` — spesifikasi produk dan perilaku tiap halaman.
 
-Halaman yang dipakai: `index.html?id=PH-YOG-042`, `taman.html`, dan `dashboard.html`.
+## Fitur utama
 
-## Struktur folder
-
-```
-├── index.html        halaman publik
-├── taman.html        daftar pohon kawasan
-├── dashboard.html    dashboard petugas DLH
-├── css/style.css     gaya bersama
-├── js/
-│   ├── data.js       data contoh + penyimpanan localStorage
-│   ├── publik.js
-│   ├── taman.js
-│   └── dashboard.js
-├── assets/
-│   ├── DLHLog.png    logo (ganti file ini untuk mengganti logo)
-│   └── Profile.jpg   foto profil petugas
-├── SPEC.md           spesifikasi lengkap
-└── README.md
-```
-
-## Skenario uji dan demo
-
-1. Buka `index.html?id=PH-YOG-042`, tulis laporan, ambil foto, lalu kirim.
-2. Buka `dashboard.html`: laporan muncul di "Laporan Terbaru" dan lencana menu bertambah.
-3. Buka **Daftar Laporan Warga**: Verifikasi, Tugaskan Tim Lapangan, Mulai Pengerjaan (pilih sub-tahap).
-4. Muat ulang halaman publik: penanda 5 bulatan menunjukkan tahap sekarang.
-5. Kembali ke dashboard dan klik Tandai Selesai. Halaman publik kembali normal dan riwayat bertambah.
-6. Buka **Data Pohon**: tambah pohon (klik peta untuk posisi), ubah, lalu hapus. Cek `taman.html`.
-7. Klik **Reset data demo** (sidebar bawah) sebelum mengulang atau sebelum presentasi.
-
-## Data dan penyimpanan
-
-- Data awal: 13 pohon contoh di "Taman Denggung (Alun-Alun Denggung, Sleman)" (8 di dalam taman, 5 di jalan sekitar) dan beberapa laporan contoh. Semuanya **data fiktif untuk demo**.
-- Perubahan disimpan di `localStorage` browser. Tombol **Reset data demo** mengembalikan data awal.
-- Jika Anda mengubah isi atau struktur data di `js/data.js`, naikkan angka `DATA_VERSION` agar data lama di browser diganti otomatis.
-- Mengganti logo: timpa `assets/DLHLog.png`. Gunakan logo resmi DLH dan pastikan penggunaannya diizinkan.
-
-## Keterbatasan yang diketahui
-
-- **Data hanya ada di satu browser.** Laporan yang dikirim dari HP warga **tidak muncul** di dashboard di perangkat lain. Setiap perangkat punya datanya sendiri.
-- Foto laporan disimpan di `localStorage` yang berkapasitas kecil (sekitar 5 MB), jadi banyak foto bisa membuat penyimpanan penuh.
-- Belum ada login petugas. Dashboard bisa dibuka siapa saja yang tahu alamatnya.
-- Peta berupa gambar vektor sederhana, bukan peta sungguhan.
-- Menu **Jadwal Pemeliharaan** dan **Pengaturan** masih berisi "Segera hadir".
-- QR asli belum dibuat. Untuk demo tersedia tombol **Simulasi Scan QR**.
-- Kamera hanya bekerja di `localhost` atau `https://`. Jika kamera tidak tersedia, aplikasi memakai input foto cadangan.
+- Peta vektor SVG dengan area taman berlabel dan 13 pin pohon berwarna sesuai status (8 di dalam area taman, 5 di jalan sekeliling).
+- Zoom dan geser peta tanpa library: tombol `+`/`-`, `Reset tampilan`, roda mouse, drag, dan pinch dua jari pada layar sentuh. Rentang zoom 1x–4x, ukuran pin tetap, label ID tampil pada zoom 2x ke atas.
+- Pencarian ID pohon yang menyorot pin di peta dan memusatkan/men-zoom peta ke pin tersebut.
+- Panel notifikasi "Laporan Terbaru": titik merah untuk laporan belum diverifikasi, titik kuning untuk yang sudah diproses.
+- Alur penanganan laporan: Verifikasi → Tugaskan Tim Lapangan → Mulai Pengerjaan → Tandai Selesai.
+- Detail laporan dengan deskripsi lengkap dan foto.
+- Kelola data pohon dari dashboard: tambah pohon (form lengkap, kode otomatis berurutan, posisi pin dipilih lewat klik di peta), ubah data pohon, dan hapus pohon dengan dialog konfirmasi. Penghapusan pohon yang masih punya laporan menampilkan peringatan lebih dulu.
+- Kartu **Data Pohon** di bawah peta: tabel seluruh pohon (kode, nama, nama Latin, lokasi, status, tingkat kesehatan, aksi) dengan kolom cari (kode/nama), filter status, filter lokasi, dan tombol Tambah Pohon. Klik baris menyorot dan memusatkan pin, klik pin menyorot barisnya, dan tabel dapat digeser horizontal di layar sempit.
+- Data demo dapat direset dari sidebar dashboard (kembali ke 13 pohon dan 4 laporan).
 
 ## Pengembangan lanjutan
 
-Untuk dipakai publik dan dicoba di banyak perangkat (misalnya pameran), tahap berikutnya:
-1. **Backend dan database** (misalnya Supabase atau Firebase) agar laporan dan foto dari HP warga masuk ke dashboard petugas. Karena seluruh akses data lewat `window.SIPohon` di `js/data.js`, perubahan terpusat di sana, dan banyak pemanggilan perlu diubah menjadi asinkron.
-2. **Login petugas** dan pembatasan jumlah kiriman laporan (anti-spam).
-3. **Hosting HTTPS** (misalnya GitHub Pages untuk halaman statis) dan **QR asli** per pohon dan per papan taman yang berisi alamat situs online.
-4. **Peta sungguhan** (Leaflet + OpenStreetMap) dan tampilan seluruh kota dengan pilihan kawasan.
-5. Halaman Jadwal Pemeliharaan dan Pengaturan.
+- **Tampilan seluruh kota**: perluas peta agar mencakup banyak taman dan ruas jalan di Kota Yogyakarta, dengan filter wilayah, status pohon, dan laporan. Metrik serta daftar pohon dapat diagregasi per kecamatan.
+- **Pilihan taman**: tambahkan pemilih taman (dropdown atau daftar) sehingga petugas dapat berpindah fokus antar taman. Setiap taman memiliki area, data pohon, dan laporan sendiri.
+- **Peta sungguhan dengan Leaflet**: ganti peta SVG dengan Leaflet dan penyedia tile map (misalnya OpenStreetMap). Gunakan koordinat lintang/bujur asli, marker berkelompok (marker cluster), serta popup detail pohon. Diperlukan koneksi internet dan data koordinat yang valid.
 
-## Catatan
-
-Prototipe ini dibuat untuk keperluan tugas kuliah. Data pohon, laporan, dan nama petugas bersifat contoh.
+Pengembangan tersebut memerlukan backend dan basis data nyata agar data pohon, laporan, serta unggahan foto tersimpan permanen dan dapat diakses banyak petugas.

@@ -47,6 +47,7 @@
   let intervalMuatUlang = null;
   let janjiMuat = null;
   let sudahMuatAwal = false;
+  let animasiAwalSelesai = false;
   let urutanFotoLaporan = 0;
   let sedangMenyimpanLaporan = false;
   let sedangMenyimpanPohon = false;
@@ -57,6 +58,11 @@
   let idHapusPohon = null;
   let idJenisDiubah = null;
   let bukaJenisDariPohon = false;
+  let sedangMenghapusJenis = false;
+  let fotoJenisBaru = null;
+  let urlPratinjauFotoJenis = null;
+  let fotoJenisLama = null;
+  let hapusFotoJenis = false;
   let idPohonUbahJadwal = null;
   let laporanAksiAktif = null;
   let idLaporanDetailAktif = null;
@@ -292,6 +298,15 @@
     el.errorFormJenis = document.getElementById('error-form-jenis');
     el.batalFormJenis = document.getElementById('batal-form-jenis');
     el.simpanFormJenis = document.getElementById('simpan-form-jenis');
+    el.inputFotoJenis = document.getElementById('input-foto-jenis');
+    el.tombolPilihFotoJenis = document.getElementById('tombol-pilih-foto-jenis');
+    el.tombolHapusFotoJenis = document.getElementById('tombol-hapus-foto-jenis');
+    el.gambarPratinjauFotoJenis = document.getElementById('gambar-pratinjau-foto-jenis');
+    el.placeholderFotoJenis = document.getElementById('placeholder-foto-jenis');
+    el.inputKreditFotoJenis = document.getElementById('input-kredit-foto-jenis');
+    el.hitungKreditFotoJenis = document.getElementById('hitung-kredit-foto-jenis');
+    el.statusFotoJenis = document.getElementById('status-foto-jenis');
+    el.errorFotoJenis = document.getElementById('error-foto-jenis');
 
     el.tampilanJadwal = document.getElementById('tampilan-jadwal');
     el.jumlahJadwalPangkas = document.getElementById('jumlah-jadwal-pangkas');
@@ -538,14 +553,49 @@
   }
 
   function tampilkanPemuatanAwal() {
-    if (el.pemuatanAwal) el.pemuatanAwal.hidden = false;
     if (el.tombolCobaLagi) el.tombolCobaLagi.hidden = true;
     aturStatusPemuatan('Memuat data dari Supabase…');
+  }
+
+  function bersihkanKerangka() {
+    if (!el.tampilanDashboard) return;
+
+    // Kerangka adalah elemen terpisah, bukan kelas pada konten asli. Hapus
+    // dari DOM agar tidak ada sisa kotak abu yang menumpuk dengan kartu.
+    el.tampilanDashboard.querySelectorAll('[data-skeleton]').forEach((node) => {
+      node.remove();
+    });
+
+    // Kartu metrik asli disembunyikan selama memuat dan baru ditampilkan
+    // setelah kerangkanya dihapus.
+    el.tampilanDashboard.querySelectorAll('[data-konten-metrik]').forEach((node) => {
+      node.hidden = false;
+    });
+  }
+
+  // Animasi hanya diputar pada muat awal, bukan pada pembaruan otomatis.
+  function mainkanMasukAwal() {
+    if (animasiAwalSelesai || !el.tampilanDashboard) return;
+    animasiAwalSelesai = true;
+
+    const kelompok = [
+      ...el.tampilanDashboard.querySelectorAll('.kartu-metrik'),
+      el.tampilanDashboard.querySelector('.kartu-peta'),
+      el.tampilanDashboard.querySelector('.kartu-laporan')
+    ].filter(Boolean);
+
+    kelompok.slice(0, 6).forEach((node, urutan) => {
+      node.classList.add('masuk');
+      node.style.setProperty('--jeda-masuk', String(urutan));
+    });
   }
 
   function selesaikanPemuatanAwal() {
     if (el.pemuatanAwal) el.pemuatanAwal.hidden = true;
     if (el.tombolCobaLagi) el.tombolCobaLagi.hidden = true;
+    if (el.tampilanDashboard) el.tampilanDashboard.setAttribute('aria-busy', 'false');
+    bersihkanKerangka();
+    mainkanMasukAwal();
     aturStatusPemuatan('Terakhir diperbarui ' + jamSingkatWIB(new Date()) + ' WIB');
   }
 
@@ -2905,6 +2955,7 @@
       kegunaan: el.errorKegunaanJenis,
       perawatan: el.errorPerawatanJenis,
       manfaatLingkungan: el.errorManfaatLingkunganJenis,
+      foto: el.errorFotoJenis,
       umum: el.errorFormJenis
     };
     const wadah = peta[kolom] || el.errorFormJenis;
@@ -2917,7 +2968,8 @@
     [
       el.errorNamaJenis, el.errorNamaLatinJenis, el.errorBentukTajukJenis,
       el.errorAsalJenis, el.errorCiriJenis, el.errorKegunaanJenis,
-      el.errorPerawatanJenis, el.errorManfaatLingkunganJenis, el.errorFormJenis
+      el.errorPerawatanJenis, el.errorManfaatLingkunganJenis, el.errorFotoJenis,
+      el.errorFormJenis
     ].forEach((wadah) => {
       if (!wadah) return;
       wadah.textContent = '';
@@ -2938,6 +2990,143 @@
     perbaruiHitungJenis(el.inputKegunaanJenis, el.hitungKegunaanJenis, 600);
     perbaruiHitungJenis(el.inputPerawatanJenis, el.hitungPerawatanJenis, 600);
     perbaruiHitungJenis(el.inputManfaatLingkunganJenis, el.hitungManfaatLingkunganJenis, 600);
+    perbaruiHitungJenis(el.inputKreditFotoJenis, el.hitungKreditFotoJenis, 200);
+  }
+
+  function lepasUrlPratinjauFotoJenis() {
+    if (!urlPratinjauFotoJenis) return;
+    try {
+      URL.revokeObjectURL(urlPratinjauFotoJenis);
+    } catch (kesalahan) {
+      // URL sementara tidak wajib dilepas bila browser menolak.
+    }
+    urlPratinjauFotoJenis = null;
+  }
+
+  function perbaruiTombolFotoJenis() {
+    const adaFoto = Boolean(fotoJenisBaru || (fotoJenisLama && !hapusFotoJenis));
+    if (el.tombolHapusFotoJenis) {
+      el.tombolHapusFotoJenis.disabled = sedangMenyimpanJenis || !adaFoto;
+    }
+    if (el.tombolPilihFotoJenis) el.tombolPilihFotoJenis.disabled = sedangMenyimpanJenis;
+    if (el.inputFotoJenis) el.inputFotoJenis.disabled = sedangMenyimpanJenis;
+    if (el.inputKreditFotoJenis) el.inputKreditFotoJenis.disabled = sedangMenyimpanJenis;
+  }
+
+  function tampilkanPratinjauFotoJenis() {
+    let sumber = '';
+    if (fotoJenisBaru && urlPratinjauFotoJenis) sumber = urlPratinjauFotoJenis;
+    else if (fotoJenisLama && !hapusFotoJenis) sumber = fotoJenisLama.url || '';
+
+    if (el.gambarPratinjauFotoJenis) {
+      if (sumber) {
+        el.gambarPratinjauFotoJenis.src = sumber;
+        el.gambarPratinjauFotoJenis.alt = fotoJenisBaru
+          ? 'Pratinjau foto jenis pohon yang dipilih'
+          : 'Foto jenis pohon tersimpan';
+        el.gambarPratinjauFotoJenis.hidden = false;
+      } else {
+        el.gambarPratinjauFotoJenis.removeAttribute('src');
+        el.gambarPratinjauFotoJenis.hidden = true;
+      }
+    }
+
+    if (el.placeholderFotoJenis) {
+      el.placeholderFotoJenis.hidden = Boolean(sumber);
+      if (hapusFotoJenis) {
+        el.placeholderFotoJenis.textContent = 'Foto akan dihapus saat disimpan.';
+      } else if (fotoJenisLama) {
+        el.placeholderFotoJenis.textContent = 'Foto tersimpan (pratinjau tidak tersedia).';
+      } else {
+        el.placeholderFotoJenis.textContent = 'Belum ada foto.';
+      }
+    }
+    perbaruiTombolFotoJenis();
+  }
+
+  function bersihkanFotoJenisForm() {
+    lepasUrlPratinjauFotoJenis();
+    fotoJenisBaru = null;
+    fotoJenisLama = null;
+    hapusFotoJenis = false;
+    if (el.inputFotoJenis) el.inputFotoJenis.value = '';
+    if (el.inputKreditFotoJenis) el.inputKreditFotoJenis.value = '';
+    if (el.statusFotoJenis) el.statusFotoJenis.textContent = '';
+    perbaruiHitungJenis(el.inputKreditFotoJenis, el.hitungKreditFotoJenis, 200);
+    tampilkanPratinjauFotoJenis();
+  }
+
+  function siapkanFotoJenisForm(jenis) {
+    lepasUrlPratinjauFotoJenis();
+    fotoJenisBaru = null;
+    hapusFotoJenis = false;
+    const path = jenis ? teksAman(jenis.fotoPath).trim() : '';
+    fotoJenisLama = path
+      ? {
+          path,
+          url: teksAman(jenis.fotoUrl),
+          kredit: teksAman(jenis.fotoKredit)
+        }
+      : null;
+    if (el.inputFotoJenis) el.inputFotoJenis.value = '';
+    if (el.inputKreditFotoJenis) {
+      el.inputKreditFotoJenis.value = fotoJenisLama ? fotoJenisLama.kredit : '';
+    }
+    if (el.statusFotoJenis) el.statusFotoJenis.textContent = '';
+    perbaruiHitungJenis(el.inputKreditFotoJenis, el.hitungKreditFotoJenis, 200);
+    tampilkanPratinjauFotoJenis();
+  }
+
+  function tanganiPilihFotoJenis() {
+    const berkas = el.inputFotoJenis && el.inputFotoJenis.files
+      ? el.inputFotoJenis.files[0]
+      : null;
+    if (!berkas) return;
+
+    const tipe = teksAman(berkas.type).trim().toLowerCase();
+    const tipeSah = ['image/png', 'image/webp', 'image/jpeg', 'image/jpg'].includes(tipe);
+    if (!tipeSah) {
+      if (el.inputFotoJenis) el.inputFotoJenis.value = '';
+      tulisErrorJenis('foto', 'Pilih foto berformat PNG, WebP, atau JPEG.');
+      return;
+    }
+
+    tulisErrorJenis('foto', '');
+    lepasUrlPratinjauFotoJenis();
+    fotoJenisBaru = berkas;
+    hapusFotoJenis = false;
+    try {
+      urlPratinjauFotoJenis = URL.createObjectURL(berkas);
+    } catch (kesalahan) {
+      fotoJenisBaru = null;
+      tulisErrorJenis('foto', 'Foto tidak dapat dibaca. Coba foto lain.');
+      tampilkanPratinjauFotoJenis();
+      return;
+    }
+    if (el.statusFotoJenis) el.statusFotoJenis.textContent = 'Foto siap diunggah saat disimpan.';
+    tampilkanPratinjauFotoJenis();
+  }
+
+  function hapusFotoJenisDipilih() {
+    if (!fotoJenisBaru && (!fotoJenisLama || hapusFotoJenis)) return;
+    const adaLama = Boolean(fotoJenisLama && !hapusFotoJenis);
+    if (adaLama) {
+      const ok = window.confirm('Hapus foto jenis pohon ini? Foto akan dihapus saat disimpan.');
+      if (!ok) return;
+    }
+
+    lepasUrlPratinjauFotoJenis();
+    fotoJenisBaru = null;
+    hapusFotoJenis = adaLama;
+    if (el.inputFotoJenis) el.inputFotoJenis.value = '';
+    if (el.inputKreditFotoJenis) el.inputKreditFotoJenis.value = '';
+    perbaruiHitungJenis(el.inputKreditFotoJenis, el.hitungKreditFotoJenis, 200);
+    if (el.statusFotoJenis) {
+      el.statusFotoJenis.textContent = adaLama
+        ? 'Foto akan dihapus saat disimpan.'
+        : 'Pilihan foto dibatalkan.';
+    }
+    tampilkanPratinjauFotoJenis();
   }
 
   function isiFormJenis(jenis) {
@@ -2949,6 +3138,7 @@
     if (el.inputKegunaanJenis) el.inputKegunaanJenis.value = jenis ? teksAman(jenis.kegunaan) : '';
     if (el.inputPerawatanJenis) el.inputPerawatanJenis.value = jenis ? teksAman(jenis.perawatan) : '';
     if (el.inputManfaatLingkunganJenis) el.inputManfaatLingkunganJenis.value = jenis ? teksAman(jenis.manfaatLingkungan) : '';
+    siapkanFotoJenisForm(jenis || null);
     perbaruiSemuaHitungJenis();
   }
 
@@ -2978,6 +3168,7 @@
 
   function tutupFormJenis() {
     if (!el.panelFormJenis) return;
+    bersihkanFotoJenisForm();
     if (el.panelFormJenis.open && typeof el.panelFormJenis.close === 'function') el.panelFormJenis.close();
     else el.panelFormJenis.removeAttribute('open');
     idJenisDiubah = null;
@@ -3012,9 +3203,29 @@
     const kegunaan = ambilTeks(el.inputKegunaanJenis, 'kegunaan', 'Kegunaan');
     const perawatan = ambilTeks(el.inputPerawatanJenis, 'perawatan', 'Perawatan');
     const manfaatLingkungan = ambilTeks(el.inputManfaatLingkunganJenis, 'manfaatLingkungan', 'Manfaat lingkungan');
+    const fotoKredit = teksAman(el.inputKreditFotoJenis ? el.inputKreditFotoJenis.value : '').trim();
+    if (fotoKredit.length > 200) {
+      tulisErrorJenis('foto', 'Kredit foto maksimal 200 karakter.');
+      valid = false;
+    }
+    const adaFoto = Boolean(fotoJenisBaru || (fotoJenisLama && !hapusFotoJenis));
+    if (fotoKredit && !adaFoto) {
+      tulisErrorJenis('foto', 'Isi kredit foto hanya jika ada foto jenis.');
+      valid = false;
+    }
 
     if (!valid) return null;
-    return { nama, namaLatin, bentukTajuk, asal, ciri, kegunaan, perawatan, manfaatLingkungan };
+    return {
+      nama,
+      namaLatin,
+      bentukTajuk,
+      asal,
+      ciri,
+      kegunaan,
+      perawatan,
+      manfaatLingkungan,
+      fotoKredit
+    };
   }
 
   async function kirimFormJenis(peristiwa) {
@@ -3023,8 +3234,11 @@
     const data = validasiFormJenis();
     if (!data) return;
 
+    const fotoBaru = fotoJenisBaru;
+    const perluHapusFoto = hapusFotoJenis;
     sedangMenyimpanJenis = true;
     if (el.simpanFormJenis) el.simpanFormJenis.disabled = true;
+    perbaruiTombolFotoJenis();
     const dariPohon = bukaJenisDariPohon;
     try {
       const api = window.SIPohon;
@@ -3032,13 +3246,34 @@
         throw new Error('Layanan penyimpanan jenis pohon belum tersedia');
       }
       const tersimpan = await api.simpanJenisServer(data, idJenisDiubah);
+      const idTersimpan = tersimpan && tersimpan.id !== undefined && tersimpan.id !== null
+        ? String(tersimpan.id)
+        : String(idJenisDiubah || '');
+      if (!idTersimpan) {
+        throw new Error('Jenis pohon baru belum bisa disimpan. Coba lagi.');
+      }
+      // Langkah foto memakai id hasil simpan; penting untuk jenis baru.
+      idJenisDiubah = idTersimpan;
+
+      if (fotoBaru) {
+        if (typeof api.unggahFotoJenisServer !== 'function') {
+          throw new Error('Layanan unggah foto jenis belum tersedia');
+        }
+        await api.unggahFotoJenisServer(idTersimpan, fotoBaru, data.fotoKredit);
+      } else if (perluHapusFoto) {
+        if (typeof api.hapusFotoJenisServer !== 'function') {
+          throw new Error('Layanan hapus foto jenis belum tersedia');
+        }
+        await api.hapusFotoJenisServer(idTersimpan);
+      }
+
       tutupFormJenis();
       await muatDanRenderJenis(true);
       const nilaiJenisSebelum = el.inputJenis ? String(el.inputJenis.value || '') : '';
       await isiPilihanJenis();
       if (el.inputJenis) {
-        if (dariPohon && tersimpan && tersimpan.id !== undefined && tersimpan.id !== null) {
-          el.inputJenis.value = String(tersimpan.id);
+        if (dariPohon) {
+          el.inputJenis.value = idTersimpan;
         } else {
           el.inputJenis.value = nilaiJenisSebelum;
         }
@@ -3055,16 +3290,19 @@
     } finally {
       sedangMenyimpanJenis = false;
       if (el.simpanFormJenis) el.simpanFormJenis.disabled = false;
+      perbaruiTombolFotoJenis();
     }
   }
 
   async function hapusJenis(id, nama) {
+    if (sedangMenghapusJenis) return;
     const api = window.SIPohon;
     const jenis = daftarJenisLengkap.find((item) => String(item.id) === String(id));
     const jumlah = jenis ? Number(jenis.jumlahPohon) || 0 : 0;
     if (jumlah > 0) return;
     const ok = window.confirm('Hapus jenis pohon "' + teksAman(nama) + '"? Tindakan ini tidak dapat dibatalkan.');
     if (!ok) return;
+    sedangMenghapusJenis = true;
     try {
       if (!api || typeof api.hapusJenisServer !== 'function') throw new Error('Layanan penghapusan jenis belum tersedia');
       await api.hapusJenisServer(id);
@@ -3079,6 +3317,8 @@
     } catch (kesalahan) {
       if (kesalahan && kesalahan.kode === 'sessie') { alihkanKeLogin(); return; }
       window.alert(kesalahan && kesalahan.pesan ? kesalahan.pesan : 'Jenis pohon gagal dihapus. Silakan coba lagi.');
+    } finally {
+      sedangMenghapusJenis = false;
     }
   }
 
@@ -3089,10 +3329,16 @@
     const hapusKet = hapusDisabled
       ? '<span class="bantuan" style="margin:4px 0 0;font-size:11px">Masih dipakai ' + jumlah + ' pohon</span>'
       : '';
+    const fotoHtml = jenis.fotoUrl
+      ? '<img class="foto-jenis-thumb" src="' + esc(jenis.fotoUrl) + '" alt="Foto ' +
+        esc(jenis.nama) + '" loading="lazy" title="' +
+        esc(jenis.fotoKredit || ('Foto jenis ' + jenis.nama)) + '">'
+      : '<span class="teks-redup">Belum ada</span>';
     return `
       <tr>
         <td><strong>${esc(jenis.nama)}</strong></td>
         <td>${esc(jenis.namaLatin || '-')}</td>
+        <td>${fotoHtml}</td>
         <td>${esc(labelBentukTajuk(jenis.bentukTajuk))}</td>
         <td>${jumlah}</td>
         <td class="kolom-aksi">
@@ -3123,7 +3369,7 @@
     if (!daftar.length) {
       el.isiTabelJenis.innerHTML = `
         <tr>
-          <td colspan="5">
+          <td colspan="6">
             <div class="keadaan-cari" style="margin:8px 0">
               <p><strong>${kueri ? 'Tidak ada jenis yang cocok.' : 'Belum ada data jenis pohon.'}</strong></p>
               <p class="teks-redup">${kueri ? 'Coba kata kunci lain.' : 'Tambah jenis pohon agar bisa dipilih saat mengelola data pohon.'}</p>
@@ -3153,7 +3399,7 @@
       daftarJenisLengkap = [];
       if (el.isiTabelJenis) {
         el.isiTabelJenis.innerHTML = `
-          <tr><td colspan="5">
+          <tr><td colspan="6">
             <div class="keadaan-cari" style="margin:8px 0">
               <p><strong>Data jenis pohon belum bisa dimuat.</strong></p>
               <p class="teks-redup">${esc(kesalahan && kesalahan.pesan ? kesalahan.pesan : 'Periksa koneksi lalu coba lagi.')}</p>
@@ -3171,6 +3417,15 @@
     if (el.tutupFormJenis) el.tutupFormJenis.addEventListener('click', tutupFormJenis);
     if (el.batalFormJenis) el.batalFormJenis.addEventListener('click', tutupFormJenis);
     if (el.formJenis) el.formJenis.addEventListener('submit', kirimFormJenis);
+    if (el.tombolPilihFotoJenis && el.inputFotoJenis) {
+      el.tombolPilihFotoJenis.addEventListener('click', () => el.inputFotoJenis.click());
+    }
+    if (el.tombolHapusFotoJenis) {
+      el.tombolHapusFotoJenis.addEventListener('click', hapusFotoJenisDipilih);
+    }
+    if (el.inputFotoJenis) {
+      el.inputFotoJenis.addEventListener('change', tanganiPilihFotoJenis);
+    }
 
     if (el.inputCariJenis) {
       el.inputCariJenis.addEventListener('input', renderJenis);
@@ -3188,6 +3443,7 @@
     pasangHitung(el.inputKegunaanJenis, el.hitungKegunaanJenis, 600);
     pasangHitung(el.inputPerawatanJenis, el.hitungPerawatanJenis, 600);
     pasangHitung(el.inputManfaatLingkunganJenis, el.hitungManfaatLingkunganJenis, 600);
+    pasangHitung(el.inputKreditFotoJenis, el.hitungKreditFotoJenis, 200);
 
     if (el.isiTabelJenis) {
       el.isiTabelJenis.addEventListener('click', (peristiwa) => {
@@ -3213,6 +3469,7 @@
 
     if (el.panelFormJenis) {
       el.panelFormJenis.addEventListener('close', () => {
+        bersihkanFotoJenisForm();
         idJenisDiubah = null;
         bukaJenisDariPohon = false;
         bersihkanErrorJenis();

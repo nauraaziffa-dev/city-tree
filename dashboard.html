@@ -126,7 +126,7 @@
           <img class="profile" src="assets/Profile.jpg" alt="Profile" width="38" height="38">
           <span class="profil-teks">
             <span class="profil-nama" id="profil-email"></span>
-            <span class="profil-zona">Zone 1 - Alun-Alun Denggung, Sleman</span>
+            <span class="profil-zona">Zone 1 - Taman Denggung</span>
           </span>
         </div>
 
@@ -142,20 +142,14 @@
       <main class="isi-dasbor" id="isi-dasbor">
         <div class="status-pemuatan" id="status-pemuatan" role="status" aria-live="polite">Memuat data dari Supabase…</div>
 
-        <div class="kartu pemuatan-dasbor" id="pemuatan-dasbor">
+        <div class="kartu pemuatan-dasbor" id="pemuatan-dasbor" hidden>
           <div class="kartu-isi">
-            <div class="pemuatan-baris pemuatan-baris-pendek"></div>
-            <div class="pemuatan-baris pemuatan-baris-panjang"></div>
-            <div class="pemuatan-kotak">
-              <div class="pemuatan-baris"></div>
-              <div class="pemuatan-baris pemuatan-baris-sedang"></div>
-              <div class="pemuatan-baris pemuatan-baris-pendek"></div>
-            </div>
-            <button class="tombol tombol-sekunder tombol-kecil" id="tombol-coba-lagi" type="button" hidden>Coba muat ulang</button>
+            <p class="teks-redup">Data dashboard belum bisa dimuat.</p>
+            <button class="tombol tombol-sekunder tombol-kecil" id="tombol-coba-lagi" type="button">Coba muat ulang</button>
           </div>
         </div>
 
-        <section class="tampilan" id="tampilan-dashboard" aria-labelledby="judul-dasbor">
+        <section class="tampilan" id="tampilan-dashboard" aria-labelledby="judul-dasbor" aria-busy="true">
           <div class="kepala-dasbor">
             <div>
               <p class="eyebrow-dasbor">Dashboard</p>
@@ -165,7 +159,43 @@
           </div>
 
           <section class="metrik-grid" aria-label="Metrik utama">
-            <article class="kartu-metrik metrik-total">
+            <article class="kartu-metrik metrik-kerangka" aria-hidden="true" data-skeleton>
+              <span class="skeleton skeleton-ikon-metrik"></span>
+              <div class="kerangka-metrik-isi">
+                <div class="skeleton skeleton-metrik-label"></div>
+                <div class="skeleton skeleton-metrik-nilai"></div>
+                <div class="skeleton skeleton-metrik-sub"></div>
+              </div>
+            </article>
+
+            <article class="kartu-metrik metrik-kerangka" aria-hidden="true" data-skeleton>
+              <span class="skeleton skeleton-ikon-metrik"></span>
+              <div class="kerangka-metrik-isi">
+                <div class="skeleton skeleton-metrik-label"></div>
+                <div class="skeleton skeleton-metrik-nilai"></div>
+                <div class="skeleton skeleton-metrik-sub"></div>
+              </div>
+            </article>
+
+            <article class="kartu-metrik metrik-kerangka" aria-hidden="true" data-skeleton>
+              <span class="skeleton skeleton-ikon-metrik"></span>
+              <div class="kerangka-metrik-isi">
+                <div class="skeleton skeleton-metrik-label"></div>
+                <div class="skeleton skeleton-metrik-nilai"></div>
+                <div class="skeleton skeleton-metrik-sub"></div>
+              </div>
+            </article>
+
+            <article class="kartu-metrik metrik-kerangka" aria-hidden="true" data-skeleton>
+              <span class="skeleton skeleton-ikon-metrik"></span>
+              <div class="kerangka-metrik-isi">
+                <div class="skeleton skeleton-metrik-label"></div>
+                <div class="skeleton skeleton-metrik-nilai"></div>
+                <div class="skeleton skeleton-metrik-sub"></div>
+              </div>
+            </article>
+
+            <article class="kartu-metrik metrik-total" data-konten-metrik hidden>
               <span class="ikon-metrik" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
                   <path d="M12 3 6 11h3l-2 4h10l-2-4h3L12 3Z"></path>
@@ -179,7 +209,7 @@
               </div>
             </article>
 
-            <article class="kartu-metrik metrik-aman">
+            <article class="kartu-metrik metrik-aman" data-konten-metrik hidden>
               <span class="ikon-metrik" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
                   <path d="M12 3.5 5 6.2v5.4c0 4.3 2.9 7.4 7 8.9 4.1-1.5 7-4.6 7-8.9V6.2L12 3.5Z"></path>
@@ -193,7 +223,7 @@
               </div>
             </article>
 
-            <article class="kartu-metrik metrik-perhatian">
+            <article class="kartu-metrik metrik-perhatian" data-konten-metrik hidden>
               <span class="ikon-metrik" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
                   <path d="M12 4 3.5 19.5h17L12 4Z"></path>
@@ -207,7 +237,7 @@
               </div>
             </article>
 
-            <article class="kartu-metrik metrik-laporan">
+            <article class="kartu-metrik metrik-laporan" data-konten-metrik hidden>
               <span class="ikon-metrik" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
                   <path d="M4 5.5h16v13H4z"></path>
@@ -249,6 +279,7 @@
 
               <div class="bingkai-peta">
                 <div class="peta-leaflet" id="peta-pohon" role="group" aria-label="Peta lokasi pohon di Kawasan Taman Denggung"></div>
+                <div class="skeleton skeleton-peta" aria-hidden="true" data-skeleton></div>
               </div>
             </section>
 
@@ -260,7 +291,36 @@
                 </div>
                 <span class="penanda-jumlah" id="jumlah-laporan">0 baru</span>
               </div>
-              <div class="kartu-isi kartu-isi-laporan daftar-notifikasi-laporan" id="daftar-laporan" aria-live="polite"></div>
+              <div class="kartu-isi kartu-isi-laporan daftar-notifikasi-laporan" id="daftar-laporan" aria-live="polite">
+                <div class="kerangka-notif" aria-hidden="true">
+                  <div class="skeleton skeleton-notif-titik"></div>
+                  <div class="kerangka-notif-isi">
+                    <div class="skeleton skeleton-notif-judul"></div>
+                    <div class="skeleton skeleton-notif-cuplikan"></div>
+                  </div>
+                </div>
+                <div class="kerangka-notif" aria-hidden="true">
+                  <div class="skeleton skeleton-notif-titik"></div>
+                  <div class="kerangka-notif-isi">
+                    <div class="skeleton skeleton-notif-judul"></div>
+                    <div class="skeleton skeleton-notif-cuplikan"></div>
+                  </div>
+                </div>
+                <div class="kerangka-notif" aria-hidden="true">
+                  <div class="skeleton skeleton-notif-titik"></div>
+                  <div class="kerangka-notif-isi">
+                    <div class="skeleton skeleton-notif-judul"></div>
+                    <div class="skeleton skeleton-notif-cuplikan"></div>
+                  </div>
+                </div>
+                <div class="kerangka-notif" aria-hidden="true">
+                  <div class="skeleton skeleton-notif-titik"></div>
+                  <div class="kerangka-notif-isi">
+                    <div class="skeleton skeleton-notif-judul"></div>
+                    <div class="skeleton skeleton-notif-cuplikan"></div>
+                  </div>
+                </div>
+              </div>
               <div class="kaki-kartu-laporan">
                 <button class="tombol tombol-sekunder tombol-blok tombol-lihat-semua" id="tombol-lihat-semua-laporan" type="button">Lihat semua laporan</button>
               </div>
@@ -342,7 +402,14 @@
                     <th scope="col" class="kolom-aksi">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="isi-tabel-pohon"></tbody>
+                <tbody id="isi-tabel-pohon">
+                  <tr class="baris-kerangka" aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                </tbody>
               </table>
             </div>
           </section>
@@ -392,11 +459,12 @@
 
             <div class="tabel-gulir" role="region" aria-label="Tabel jenis pohon" tabindex="0">
               <table class="tabel-pohon">
-                <caption class="sr-only">Daftar jenis pohon beserta nama Latin, bentuk tajuk, jumlah pohon pemakai, dan aksi.</caption>
+                <caption class="sr-only">Daftar jenis pohon beserta nama Latin, foto, bentuk tajuk, jumlah pohon pemakai, dan aksi.</caption>
                 <thead>
                   <tr>
                     <th scope="col">Nama</th>
                     <th scope="col">Nama Latin</th>
+                    <th scope="col">Foto</th>
                     <th scope="col">Bentuk Tajuk</th>
                     <th scope="col">Pohon Pemakai</th>
                     <th scope="col" class="kolom-aksi">Aksi</th>
@@ -830,6 +898,33 @@
           <textarea class="area-teks" id="input-manfaat-lingkungan-jenis" name="manfaatLingkungan" maxlength="600" rows="3" aria-describedby="hitung-manfaat-lingkungan-jenis error-manfaat-lingkungan-jenis"></textarea>
           <p class="bantuan" id="hitung-manfaat-lingkungan-jenis">0 / 600 karakter</p>
           <p class="pesan-error" id="error-manfaat-lingkungan-jenis" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <div class="bagian-foto-jenis">
+        <p class="label-form">Foto jenis</p>
+        <div class="foto-jenis-isi">
+          <div class="foto-jenis-pratinjau" id="pratinjau-foto-jenis">
+            <img id="gambar-pratinjau-foto-jenis" alt="Pratinjau foto jenis pohon" hidden>
+            <p class="bantuan" id="placeholder-foto-jenis">Belum ada foto.</p>
+          </div>
+          <div class="foto-jenis-kontrol">
+            <div class="foto-jenis-tombol">
+              <input class="sr-only" id="input-foto-jenis" type="file" accept="image/png,image/webp,image/jpeg">
+              <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-pilih-foto-jenis">Pilih foto</button>
+              <button class="tombol tombol-sekunder tombol-kecil" type="button" id="tombol-hapus-foto-jenis" disabled>Hapus foto</button>
+            </div>
+            <p class="bantuan" id="status-foto-jenis" aria-live="polite"></p>
+
+            <div class="form-grup foto-jenis-kredit">
+              <label class="label-form" for="input-kredit-foto-jenis">Kredit foto</label>
+              <input class="kontrol" id="input-kredit-foto-jenis" name="fotoKredit" type="text" maxlength="200" placeholder="Foto: nama kamu, 2026" aria-describedby="hitung-kredit-foto-jenis bantuan-foto-jenis error-foto-jenis">
+              <p class="bantuan" id="hitung-kredit-foto-jenis">0 / 200 karakter</p>
+            </div>
+
+            <p class="bantuan" id="bantuan-foto-jenis">Pohon utuh, latar belakang sudah dihapus (PNG/WebP transparan), rasio sekitar 3:4, pangkal batang di bagian bawah. Hindari wajah orang dan pelat nomor.</p>
+            <p class="pesan-error" id="error-foto-jenis" role="alert" hidden></p>
+          </div>
         </div>
       </div>
 

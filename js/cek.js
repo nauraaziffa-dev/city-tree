@@ -50,6 +50,21 @@
     return 'LP-' + inti.slice(2, 8) + '-' + inti.slice(8, 14);
   }
 
+  function kerangkaHasilHtml() {
+    return `
+      <section class="bagian kartu kartu-isi" aria-label="Mengecek laporan" aria-busy="true" role="status">
+        <div class="skeleton skeleton-hasil-judul"></div>
+        <div class="kerangka-hasil-rincian" aria-hidden="true">
+          <div class="skeleton skeleton-hasil-baris"></div>
+          <div class="skeleton skeleton-hasil-baris"></div>
+          <div class="skeleton skeleton-hasil-baris pendek"></div>
+        </div>
+        <div class="skeleton skeleton-hasil-deskripsi" aria-hidden="true"></div>
+        <div class="skeleton skeleton-progres" aria-hidden="true"></div>
+      </section>
+    `;
+  }
+
   function mulai() {
     const form = document.getElementById('form-cek');
     const wadahHasil = document.getElementById('hasil-cek');
@@ -119,7 +134,7 @@
 
       form.hidden = true;
       wadahHasil.innerHTML = `
-        <section class="bagian kartu kartu-isi" aria-labelledby="judul-hasil">
+        <section class="bagian kartu kartu-isi masuk" aria-labelledby="judul-hasil">
           <h2 id="judul-hasil">Hasil Pengecekan</h2>
           <div class="lapor-rincian">${rincian}</div>
           ${tidakValid}
@@ -171,11 +186,13 @@
       sedangMengecek = true;
       tombolCek.disabled = true;
       tombolCek.textContent = 'Mengecek...';
+      wadahHasil.innerHTML = kerangkaHasilHtml();
 
       try {
         const hasil = await window.SIPohon.cekLaporanServer(kode);
         tampilkanHasil(hasil);
       } catch (kesalahan) {
+        wadahHasil.innerHTML = '';
         tampilkanPesan(
           errorUmum,
           (kesalahan && (kesalahan.pesan || kesalahan.message)) || 'Laporan belum bisa dicek. Coba lagi.'

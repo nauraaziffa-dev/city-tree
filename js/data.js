@@ -623,6 +623,10 @@
   let klienSupabase = null;
   const BATAS_FOTO_LOPORAN = 1024 * 1024;
   const SISI_MAKS_LOPORAN = 1280;
+  const BUCKET_FOTO_JENIS = 'foto-jenis';
+  const BATAS_FOTO_JENIS = 400 * 1024;
+  const SISI_MAKS_FOTO_JENIS = 800;
+  const TIPE_FOTO_JENIS = Object.freeze(['image/png', 'image/webp', 'image/jpeg']);
 
   function teksAman(nilai) {
     return nilai === null || nilai === undefined ? '' : String(nilai);
@@ -682,6 +686,18 @@
     return klienSupabase;
   }
 
+  function urlFotoJenis(path) {
+    const pathBersih = teksAman(path).trim();
+    if (!pathBersih) return null;
+    try {
+      const hasil = ambilKlienSupabase().storage.from(BUCKET_FOTO_JENIS).getPublicUrl(pathBersih);
+      const url = hasil && hasil.data ? hasil.data.publicUrl : '';
+      return teksAman(url) || null;
+    } catch (kesalahan) {
+      return null;
+    }
+  }
+
   function petaJenisServer(baris) {
     const jenis = baris || {};
     return {
@@ -693,7 +709,10 @@
       kegunaan: teksAman(jenis.kegunaan),
       perawatan: teksAman(jenis.perawatan),
       manfaatLingkungan: teksAman(jenis.manfaat_lingkungan),
-      bentukTajuk: teksAman(jenis.bentuk_tajuk)
+      bentukTajuk: teksAman(jenis.bentuk_tajuk),
+      fotoPath: teksAman(jenis.foto_path).trim() || null,
+      fotoKredit: teksAman(jenis.foto_kredit),
+      fotoUrl: urlFotoJenis(jenis.foto_path)
     };
   }
 
@@ -779,7 +798,7 @@
         .select(
           'id, jenis_id, kawasan, lokasi_tipe, lat, lng, usia, resapan_tingkat, ' +
           'resapan_liter, jadwal_pangkas, kesehatan, status, ' +
-          'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk)'
+          'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk, foto_path, foto_kredit)'
         )
         .eq('id', kode)
         .maybeSingle();
@@ -840,7 +859,7 @@
         .select(
           'id, jenis_id, kawasan, lokasi_tipe, lat, lng, usia, resapan_tingkat, ' +
           'resapan_liter, jadwal_pangkas, kesehatan, status, ' +
-          'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk)'
+          'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk, foto_path, foto_kredit)'
         )
         .order('id', { ascending: true });
       if (hasil.error) throw hasil.error;
@@ -906,7 +925,7 @@
   const KOLOM_DETAIL_POHON_SERVER =
     'id, jenis_id, kawasan, lokasi_tipe, lat, lng, usia, resapan_tingkat, ' +
     'resapan_liter, jadwal_pangkas, kesehatan, status, ' +
-    'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk)';
+    'jenis_pohon(id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk, foto_path, foto_kredit)';
 
   const TINGKAT_RESAPAN_SERVER = Object.freeze(['rendah', 'sedang', 'tinggi']);
   const STATUS_POHON_SERVER = Object.freeze(['aman', 'perhatian', 'kritis', 'dikerjakan']);
@@ -994,6 +1013,9 @@
       perawatan: teksAman(baris.perawatan),
       manfaatLingkungan: teksAman(baris.manfaat_lingkungan),
       bentukTajuk: teksAman(baris.bentuk_tajuk),
+      fotoPath: teksAman(baris.foto_path).trim() || null,
+      fotoKredit: teksAman(baris.foto_kredit),
+      fotoUrl: urlFotoJenis(baris.foto_path),
       jumlahPohon: Number(jumlahPohon) || 0
     };
   }
@@ -1004,7 +1026,7 @@
       const [hasilJenis, hasilPohon] = await Promise.all([
         klien
           .from('jenis_pohon')
-          .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk')
+          .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk, foto_path, foto_kredit')
           .order('nama', { ascending: true }),
         klien.from('pohon').select('jenis_id')
       ]);
@@ -1057,6 +1079,12 @@
     }
     baris.bentuk_tajuk = bentukTajuk;
 
+    const fotoKredit = teksAman(data.fotoKredit).trim();
+    if (fotoKredit.length > 200) {
+      throw kesalahanData('Kredit foto maksimal 200 karakter.', 'validasi', 'foto');
+    }
+    baris.foto_kredit = fotoKredit || null;
+
     // idLama dipakai pemanggil untuk pengecualian unik; normalisasi tetap mengembalikan kolom data.
     void idLama;
     return baris;
@@ -1101,7 +1129,7 @@
           .from('jenis_pohon')
           .update(baris)
           .eq('id', kodeLama)
-          .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk')
+          .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk, foto_path, foto_kredit')
           .maybeSingle();
         if (hasil.error) throw hasil.error;
         if (!hasil.data) throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
@@ -1111,7 +1139,7 @@
       const hasil = await klien
         .from('jenis_pohon')
         .insert(baris)
-        .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk')
+        .select('id, nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk, foto_path, foto_kredit')
         .maybeSingle();
       if (hasil.error) throw hasil.error;
       if (!hasil.data) throw kesalahanData('Jenis pohon baru belum bisa disimpan. Coba lagi.', 'database');
@@ -1119,6 +1147,282 @@
     } catch (kesalahan) {
       if (kesalahan && kesalahan.kode) throw kesalahan;
       throw klasifikasiGagalJenis(kesalahan, 'Data jenis pohon gagal disimpan. Silakan coba lagi.');
+    }
+  }
+
+  function klasifikasiGagalFotoJenis(kesalahan, pesanCadangan) {
+    const asli = kesalahan || {};
+    const kode = String(asli.code || asli.status || '');
+    const pesanAsli = teksAman(asli.message || asli.pesan || asli);
+
+    if (kode === '401' || kode === 'PGRST301' ||
+      /jwt|bearer|token|session|unauthoriz|unauthenticated|401/i.test(pesanAsli)) {
+      return kesalahanData('Sesi login habis. Silakan masuk lagi.', 'sessie');
+    }
+    if (gagalJaringan(asli, pesanAsli)) {
+      return kesalahanData(
+        'Koneksi internet sedang bermasalah. Periksa jaringan lalu coba lagi.',
+        'jaringan'
+      );
+    }
+    if (kode === '403' || kode === '42501' ||
+      /row level security|permission denied|not authorized|unauthorized|access denied/i.test(pesanAsli)) {
+      return kesalahanData('Hanya petugas DLH yang boleh mengubah foto jenis pohon.', 'akses');
+    }
+    if (/maximum allowed size|payload too large|too large|exceeded.*size/i.test(pesanAsli)) {
+      return kesalahanData('Ukuran foto melebihi batas penyimpanan. Coba foto lain.', 'foto');
+    }
+    if (/mime|content type|invalid.*(file|image)/i.test(pesanAsli)) {
+      return kesalahanData('Format foto harus PNG, WebP, atau JPEG.', 'foto');
+    }
+    return kesalahanData(
+      pesanCadangan || 'Foto jenis gagal diproses. Silakan coba lagi.',
+      'foto'
+    );
+  }
+
+  function bacaGambarFotoJenis(berkas) {
+    return new Promise((resolve, reject) => {
+      if (!window.URL || typeof window.URL.createObjectURL !== 'function') {
+        reject(kesalahanData('Browser tidak dapat membaca foto. Coba browser lain.', 'foto'));
+        return;
+      }
+
+      let url = '';
+      try {
+        url = window.URL.createObjectURL(berkas);
+      } catch (kesalahan) {
+        reject(kesalahanData('Foto tidak dapat dibaca. Coba foto lain.', 'foto'));
+        return;
+      }
+
+      const gambar = new Image();
+      let selesai = false;
+      const gagal = () => {
+        if (selesai) return;
+        selesai = true;
+        try {
+          window.URL.revokeObjectURL(url);
+        } catch (kesalahan) {
+          // URL sementara tidak wajib dilepas bila browser menolak.
+        }
+        reject(kesalahanData('Foto tidak dapat dibaca. Pastikan berkas PNG, WebP, atau JPEG.', 'foto'));
+      };
+
+      gambar.onload = () => {
+        if (selesai) return;
+        selesai = true;
+        resolve({ gambar, url });
+      };
+      gambar.onerror = gagal;
+      gambar.src = url;
+    });
+  }
+
+  function kanvasFotoJenis(gambar, skala) {
+    const lebar = Math.max(1, Math.round(gambar.naturalWidth * skala));
+    const tinggi = Math.max(1, Math.round(gambar.naturalHeight * skala));
+    const kanvas = document.createElement('canvas');
+    kanvas.width = lebar;
+    kanvas.height = tinggi;
+    const konteks = kanvas.getContext('2d');
+    if (!konteks) {
+      throw kesalahanData('Browser tidak dapat memproses foto. Coba browser lain.', 'foto');
+    }
+    // Jangan isi latar: transparansi PNG/WebP harus tetap terlihat.
+    konteks.clearRect(0, 0, lebar, tinggi);
+    konteks.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in konteks) konteks.imageSmoothingQuality = 'high';
+    konteks.drawImage(gambar, 0, 0, lebar, tinggi);
+    return kanvas;
+  }
+
+  function blobDariKanvasFotoJenis(kanvas, tipe, kualitas) {
+    return new Promise((resolve) => {
+      if (typeof kanvas.toBlob !== 'function') {
+        resolve(null);
+        return;
+      }
+      try {
+        kanvas.toBlob((blob) => resolve(blob), tipe, kualitas);
+      } catch (kesalahan) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function siapkanFotoJenis(berkas) {
+    if (!berkas || typeof berkas.size !== 'number' || !berkas.size) {
+      throw kesalahanData('Pilih foto jenis pohon terlebih dahulu.', 'foto');
+    }
+
+    const tipe = teksAman(berkas.type).trim().toLowerCase();
+    const nama = teksAman(berkas.name).trim().toLowerCase();
+    const tipeSah = TIPE_FOTO_JENIS.includes(tipe) || tipe === 'image/jpg';
+    const ekstensiSah = /\.(png|webp|jpe?g)$/i.test(nama);
+    if (!tipeSah && !(tipe === '' && ekstensiSah)) {
+      throw kesalahanData('Format foto harus PNG, WebP, atau JPEG.', 'foto');
+    }
+
+    const { gambar, url } = await bacaGambarFotoJenis(berkas);
+    try {
+      const sisi = Math.max(gambar.naturalWidth, gambar.naturalHeight);
+      if (!sisi) {
+        throw kesalahanData('Ukuran foto tidak valid. Coba foto lain.', 'foto');
+      }
+
+      const skalaAwal = Math.min(1, SISI_MAKS_FOTO_JENIS / sisi);
+      let skala = skalaAwal;
+
+      for (let putaran = 0; putaran < 16; putaran += 1) {
+        const kanvas = kanvasFotoJenis(gambar, skala);
+        const kualitas = Math.max(0.35, 0.85 - putaran * 0.07);
+
+        // WebP lebih kecil; bila browser tidak mendukung, hasilnya bukan image/webp.
+        const webp = await blobDariKanvasFotoJenis(kanvas, 'image/webp', kualitas);
+        if (webp && /^image\/webp$/i.test(webp.type)) {
+          if (webp.size <= BATAS_FOTO_JENIS) {
+            return { blob: webp, ekstensi: 'webp', tipe: 'image/webp' };
+          }
+        } else {
+          const png = await blobDariKanvasFotoJenis(kanvas, 'image/png');
+          if (!png) {
+            throw kesalahanData('Browser tidak dapat memproses foto. Coba foto lain.', 'foto');
+          }
+          if (png.size <= BATAS_FOTO_JENIS) {
+            return { blob: png, ekstensi: 'png', tipe: 'image/png' };
+          }
+        }
+
+        skala *= 0.85;
+        const lebarBaru = Math.round(gambar.naturalWidth * skala);
+        const tinggiBaru = Math.round(gambar.naturalHeight * skala);
+        if (Math.max(lebarBaru, tinggiBaru) < 80) break;
+      }
+
+      throw kesalahanData('Foto masih terlalu besar (maksimal 400 KB). Coba foto lain.', 'foto');
+    } finally {
+      try {
+        window.URL.revokeObjectURL(url);
+      } catch (kesalahan) {
+        // URL sementara tidak wajib dilepas bila browser menolak.
+      }
+    }
+  }
+
+  async function unggahFotoJenisServer(idJenis, berkas, kredit) {
+    const kode = teksAman(idJenis).trim();
+    if (!kode) {
+      throw kesalahanData('Simpan jenis pohon terlebih dahulu sebelum mengunggah foto.', 'validasi', 'foto');
+    }
+    const teksKredit = teksAman(kredit).trim();
+    if (teksKredit.length > 200) {
+      throw kesalahanData('Kredit foto maksimal 200 karakter.', 'validasi', 'foto');
+    }
+
+    const disiapkan = await siapkanFotoJenis(berkas);
+    const idAman = kode.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 100) || 'jenis';
+    let klien = null;
+    let path = '';
+    let tersimpan = false;
+
+    try {
+      klien = ambilKlienSupabase();
+      const cek = await klien
+        .from('jenis_pohon')
+        .select('foto_path')
+        .eq('id', kode)
+        .maybeSingle();
+      if (cek.error) throw cek.error;
+      if (!cek.data) {
+        throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      }
+      const pathLama = teksAman(cek.data.foto_path).trim();
+
+      path = idAman + '-' + Date.now() + '.' + disiapkan.ekstensi;
+      const unggah = await klien.storage
+        .from(BUCKET_FOTO_JENIS)
+        .upload(path, disiapkan.blob, {
+          contentType: disiapkan.tipe,
+          cacheControl: '3600',
+          upsert: false
+        });
+      if (unggah.error) throw unggah.error;
+
+      const hasil = await klien
+        .from('jenis_pohon')
+        .update({ foto_path: path, foto_kredit: teksKredit || null })
+        .eq('id', kode)
+        .select('id')
+        .maybeSingle();
+      if (hasil.error) throw hasil.error;
+      if (!hasil.data) {
+        throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      }
+      tersimpan = true;
+
+      if (pathLama && pathLama !== path) {
+        try {
+          await klien.storage.from(BUCKET_FOTO_JENIS).remove([pathLama]);
+        } catch (kesalahan) {
+          // Foto lama yang gagal dihapus tidak membatalkan foto baru yang sudah tersimpan.
+        }
+      }
+
+      return urlFotoJenis(path);
+    } catch (kesalahan) {
+      if (klien && path && !tersimpan) {
+        try {
+          await klien.storage.from(BUCKET_FOTO_JENIS).remove([path]);
+        } catch (bersih) {
+          // Pembersihan foto gagal tidak mengubah pesan error untuk petugas.
+        }
+      }
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalFotoJenis(kesalahan, 'Foto jenis gagal diunggah. Silakan coba lagi.');
+    }
+  }
+
+  async function hapusFotoJenisServer(idJenis) {
+    const kode = teksAman(idJenis).trim();
+    if (!kode) throw kesalahanData('Jenis pohon tidak ditemukan.', 'tidak-ditemukan');
+
+    try {
+      const klien = ambilKlienSupabase();
+      const cek = await klien
+        .from('jenis_pohon')
+        .select('foto_path')
+        .eq('id', kode)
+        .maybeSingle();
+      if (cek.error) throw cek.error;
+      if (!cek.data) {
+        throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      }
+
+      const path = teksAman(cek.data.foto_path).trim();
+      if (path) {
+        const hapus = await klien.storage.from(BUCKET_FOTO_JENIS).remove([path]);
+        if (hapus.error && !/not found|does not exist|object not found/i.test(
+          teksAman(hapus.error.message)
+        )) {
+          throw hapus.error;
+        }
+      }
+
+      const hasil = await klien
+        .from('jenis_pohon')
+        .update({ foto_path: null, foto_kredit: null })
+        .eq('id', kode)
+        .select('id')
+        .maybeSingle();
+      if (hasil.error) throw hasil.error;
+      if (!hasil.data) {
+        throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+      }
+      return true;
+    } catch (kesalahan) {
+      if (kesalahan && kesalahan.kode) throw kesalahan;
+      throw klasifikasiGagalFotoJenis(kesalahan, 'Foto jenis gagal dihapus. Silakan coba lagi.');
     }
   }
 
@@ -1137,10 +1441,26 @@
         throw kesalahanData('Jenis pohon masih dipakai oleh ' + jumlah + ' pohon.', 'dipakai');
       }
 
+      const cekFoto = await klien
+        .from('jenis_pohon')
+        .select('foto_path')
+        .eq('id', kode)
+        .maybeSingle();
+      if (cekFoto.error) throw cekFoto.error;
+      const pathFoto = teksAman(cekFoto.data && cekFoto.data.foto_path).trim();
+
       const hasil = await klien.from('jenis_pohon').delete().eq('id', kode).select('id');
       if (hasil.error) throw hasil.error;
       const terhapus = Array.isArray(hasil.data) ? hasil.data : [];
       if (!terhapus.length) throw kesalahanData('Jenis pohon tidak ditemukan. Muat ulang daftar.', 'tidak-ditemukan');
+
+      if (pathFoto) {
+        try {
+          await klien.storage.from(BUCKET_FOTO_JENIS).remove([pathFoto]);
+        } catch (kesalahan) {
+          // Jenis sudah terhapus; foto yatim bisa dibersihkan terpisah.
+        }
+      }
       return true;
     } catch (kesalahan) {
       if (kesalahan && kesalahan.kode) throw kesalahan;
@@ -2123,6 +2443,8 @@
     muatJenisServer,
     muatJenisLengkapServer,
     simpanJenisServer,
+    unggahFotoJenisServer,
+    hapusFotoJenisServer,
     hapusJenisServer,
     muatJadwalServer,
     ubahJadwalServer,

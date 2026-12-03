@@ -669,41 +669,109 @@ button {
   font-size: 13px;
 }
 
-/* Skeleton sederhana saat data pohon diambil dari server */
-.kerangka-garis,
-.kerangka-kotak {
+/* --------------------------------------------------------------------------
+   Animasi masuk dan skeleton pemuatan
+   -------------------------------------------------------------------------- */
+
+@keyframes sipohon-masuk {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.masuk {
+  animation: sipohon-masuk 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--jeda-masuk, 0) * 40ms);
+}
+
+/* Kotak abu lembut; kilau bergerak memakai transform agar tetap ringan. */
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
   border-radius: 8px;
-  background: linear-gradient(90deg, #EEF1ED 25%, #E3E9E0 50%, #EEF1ED 75%);
-  background-size: 200% 100%;
-  animation: kerangka-gelombang 1.4s ease-in-out infinite;
+  background-color: #E9EEE6;
+  color: transparent !important;
+  user-select: none;
+  pointer-events: none;
 }
 
-.kerangka-judul {
-  width: 55%;
-  height: 24px;
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 15%, rgba(255, 255, 255, 0.62) 50%, transparent 85%);
+  transform: translateX(-100%);
+  animation: sipohon-kilau 1.6s ease-in-out infinite;
 }
 
-.kerangka-sub {
-  width: 35%;
-  height: 14px;
-  margin-top: 10px;
+@keyframes sipohon-kilau {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
-.kerangka-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 24px 0 16px;
+@media (prefers-reduced-motion: reduce) {
+  .masuk {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
-.kerangka-kotak {
-  height: 84px;
+/* Kerangka kartu pohon (index.html) */
+.kerangka-identitas {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding-bottom: 18px;
 }
 
-@keyframes kerangka-gelombang {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+.skeleton-kode-pohon { width: 90px; height: 11px; margin-bottom: 8px; }
+.skeleton-judul-pohon { width: min(70%, 280px); height: 30px; margin-bottom: 8px; }
+.skeleton-latin-pohon { width: min(55%, 220px); height: 14px; }
+.skeleton-badge-pohon { width: 112px; height: 24px; margin-top: 10px; border-radius: 999px; }
+.skeleton-foto-pohon { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; }
+.skeleton-ikon-stat { width: 32px; height: 32px; margin-bottom: 8px; border-radius: 10px; }
+.skeleton-label-stat { width: 72%; height: 10px; margin-bottom: 6px; }
+.skeleton-nilai-stat { width: 58%; height: 16px; }
+.skeleton-akordeon {
+  height: 52px;
+  border: 1px solid var(--garis);
+  border-radius: 12px;
+  background-color: #F1F4EF;
 }
+.skeleton-akordeon + .skeleton-akordeon { margin-top: 10px; }
+
+/* Kerangka papan kawasan (taman.html) */
+.kerangka-taman .skeleton {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.kerangka-taman .skeleton::after {
+  background: linear-gradient(90deg, transparent 15%, rgba(255, 255, 255, 0.32) 50%, transparent 85%);
+}
+
+.skeleton-taman-eyebrow { width: 96px; height: 10px; margin-bottom: 10px; border-radius: 999px; }
+.skeleton-taman-judul { width: min(72%, 300px); height: 34px; margin-bottom: 8px; }
+.skeleton-taman-sub { width: min(55%, 220px); height: 14px; }
+.skeleton-taman-nilai { width: 58px; height: 26px; margin-bottom: 6px; }
+.skeleton-taman-label { width: 92px; height: 11px; }
+.skeleton-daftar-judul { width: 140px; height: 20px; margin-bottom: 8px; }
+.skeleton-daftar-sub { width: min(80%, 360px); height: 12px; margin-bottom: 18px; }
+.skeleton-kolom-cari { width: 100%; height: 46px; margin-bottom: 16px; border-radius: 10px; }
+.kerangka-daftar-pohon { display: grid; gap: 8px; }
+.skeleton-baris-pohon { height: 60px; border-radius: 12px; }
+
+/* Kerangka hasil cek laporan (cek.html) */
+.skeleton-hasil-judul { width: 200px; height: 22px; margin-bottom: 16px; }
+.kerangka-hasil-rincian { display: grid; gap: 10px; margin-bottom: 16px; }
+.skeleton-hasil-baris { height: 14px; }
+.skeleton-hasil-baris.pendek { width: 60%; }
+.skeleton-hasil-deskripsi { width: 100%; height: 46px; margin-bottom: 16px; }
+.skeleton-progres { height: 96px; }
 
 /* --------------------------------------------------------------------------
    Utilitas
@@ -812,6 +880,8 @@ button {
 }
 
 .bilah-aksi {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -826,21 +896,33 @@ button {
 }
 
 .kartu-pohon {
-  overflow: hidden;
+  position: relative;
+  z-index: 1;
+  /* Tajuk foto boleh menonjol melewati tepi atas kartu. */
+  overflow: visible;
 }
 
 .kepala-pohon {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 20px 20px 18px;
+  column-gap: 12px;
+  row-gap: 0;
+  padding: 20px 20px 0;
   border-bottom: 1px solid var(--garis);
 }
 
 .identitas-pohon {
+  flex: 1 1 0%;
   min-width: 0;
+  padding-bottom: 18px;
+  overflow-wrap: break-word;
+}
+
+.identitas-pohon .badge {
+  margin-top: 10px;
 }
 
 .kode-pohon {
@@ -865,6 +947,72 @@ button {
 
 .kartu-pohon .kartu-isi {
   padding-top: 16px;
+}
+
+/* Foto jenis pohon di kepala kartu */
+
+.foto-pohon {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  width: clamp(120px, calc(38% + 15px), 180px);
+  /* 24px tajuk melewati tepi kartu + 20px padding atas kepala kartu. */
+  margin: -44px 0 0;
+  pointer-events: none;
+}
+
+.foto-pohon-bingkai {
+  position: relative;
+  line-height: 0;
+}
+
+.foto-pohon-gambar {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Foto disembunyikan sampai termuat agar teks alt tidak menimpa kotak kosong. */
+img.foto-pohon-gambar {
+  opacity: 0;
+}
+
+.foto-pohon-bingkai.sudah-termuat img.foto-pohon-gambar {
+  opacity: 1;
+}
+
+/* Kotak kosong berukuran sama sampai foto selesai dimuat. */
+.foto-pohon-placeholder {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: #F3F6F1;
+}
+
+.foto-pohon-bingkai.sudah-termuat .foto-pohon-placeholder {
+  display: none;
+}
+
+.foto-pohon-kredit {
+  position: absolute;
+  right: 20px;
+  bottom: -17px;
+  /* Lebar mengikuti kolom foto: 38% lebar isi kepala + 15px. */
+  width: clamp(120px, calc((100% - 40px) * 0.38 + 15px), 180px);
+  margin: 0;
+  color: var(--teks-redup);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kartu-pohon.punya-kredit .kartu-isi {
+  padding-top: 32px;
 }
 
 /* Penanda progres 5 bulatan */
@@ -1610,7 +1758,22 @@ button {
 
 @media (min-width: 640px) {
   .kepala-pohon {
-    padding: 24px 24px 20px;
+    padding: 24px 24px 0;
+  }
+
+  .identitas-pohon {
+    padding-bottom: 20px;
+  }
+
+  .foto-pohon {
+    width: clamp(120px, calc(38% + 18px), 180px);
+    /* 24px tajuk melewati tepi kartu + 24px padding atas kepala kartu. */
+    margin-top: -48px;
+  }
+
+  .foto-pohon-kredit {
+    right: 24px;
+    width: clamp(120px, calc((100% - 48px) * 0.38 + 18px), 180px);
   }
 
   .statistik {
@@ -1837,52 +2000,6 @@ button {
   margin-top: 12px;
 }
 
-.pemuatan-taman {
-  display: grid;
-  gap: 10px;
-}
-
-.pemuatan-taman-baris {
-  height: 14px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #E8EEE4 25%, #F5F8F2 50%, #E8EEE4 75%);
-  background-size: 200% 100%;
-  animation: sipohon-skeleton 1.3s ease-in-out infinite;
-}
-
-.pemuatan-taman-baris.panjang { width: 78%; }
-.pemuatan-taman-baris.sedang { width: 56%; }
-.pemuatan-taman-baris.pendek { width: 38%; }
-
-.pemuatan-taman-kartu {
-  padding: 18px;
-  border: 1px solid var(--garis);
-  border-radius: var(--radius);
-  background: var(--putih);
-}
-
-.pemuatan-taman-daftar {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.pemuatan-taman-item {
-  height: 60px;
-  border: 1px solid var(--garis);
-  border-radius: 12px;
-  background: linear-gradient(90deg, #F2F5F0 25%, #FAFCF9 50%, #F2F5F0 75%);
-  background-size: 200% 100%;
-  animation: sipohon-skeleton 1.3s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pemuatan-taman-baris,
-  .pemuatan-taman-item {
-    animation: none;
-  }
-}
-
 @media (min-width: 640px) {
   .kartu-taman {
     padding: 28px 28px 26px;
@@ -1898,6 +2015,145 @@ button {
 
   .baris-pohon-nama {
     font-size: 15px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Penanda melayang saat bagian asli keluar dari layar
+   -------------------------------------------------------------------------- */
+
+.penanda-melayang {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  width: min(360px, calc(100vw - 24px));
+  height: 40px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--garis);
+  border-radius: 999px;
+  background: var(--putih);
+  color: var(--teks);
+  box-shadow:
+    0 6px 22px rgba(27, 59, 26, 0.1),
+    0 1px 3px rgba(27, 59, 26, 0.06);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -8px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 0s linear 180ms;
+}
+
+.penanda-melayang.tampil {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.penanda-melayang:focus-visible {
+  outline: 3px solid var(--hijau-sage);
+  outline-offset: 2px;
+}
+
+/* Penanda judul pohon (index.html) */
+
+.penanda-pohon {
+  gap: 8px;
+  padding: 0 8px 0 13px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.penanda-pohon-kode {
+  flex: 0 0 auto;
+  color: var(--hijau-sage);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.penanda-pohon-nama {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.penanda-badge {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+
+/* Penanda kolom cari (taman.html) */
+
+.penanda-taman {
+  gap: 8px;
+  padding: 4px 6px 4px 10px;
+}
+
+.penanda-logo {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.penanda-cari {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.penanda-cari .ikon-cari {
+  left: 10px;
+}
+
+.penanda-cari .ikon-cari svg {
+  width: 15px;
+  height: 15px;
+}
+
+.penanda-input {
+  width: 100%;
+  height: 30px;
+  min-height: 0;
+  padding: 3px 12px 3px 30px;
+  border: 1px solid var(--garis);
+  border-radius: 999px;
+  background: #F7F9F6;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.penanda-input:focus {
+  border-color: var(--hijau-sage);
+  outline: none;
+  background: var(--putih);
+  box-shadow: 0 0 0 2px rgba(45, 90, 39, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .penanda-melayang,
+  .penanda-melayang.tampil {
+    transition: none;
   }
 }
 
@@ -2319,6 +2575,7 @@ button {
   display: flex;
   align-items: center;
   gap: 13px;
+  min-height: 100px;
   padding: 15px 16px;
   border: 1px solid var(--garis);
   border-radius: 14px;
@@ -2497,11 +2754,22 @@ button {
 }
 
 .bingkai-peta {
+  position: relative;
+  display: grid;
   margin: 6px 18px 18px;
   overflow: hidden;
   border: 1px solid #DEE5DB;
   border-radius: 14px;
   background: #EEF3EA;
+}
+
+/* Peta dan kerangkanya menempati sel grid yang sama tanpa position: absolute. */
+.bingkai-peta > * {
+  grid-area: 1 / 1;
+}
+
+.bingkai-peta:has(.skeleton-peta) .peta-leaflet {
+  visibility: hidden;
 }
 
 .peta-leaflet {
@@ -2825,6 +3093,91 @@ button {
   .form-pohon-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Foto jenis pohon di form Tambah/Ubah Jenis */
+
+.bagian-foto-jenis {
+  margin: 4px 0 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--garis);
+}
+
+.foto-jenis-isi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 560px) {
+  .foto-jenis-isi {
+    grid-template-columns: 178px minmax(0, 1fr);
+  }
+}
+
+.foto-jenis-pratinjau {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 210px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--garis);
+  border-radius: 10px;
+  background-color: #F3F4F6;
+  background-image:
+    linear-gradient(45deg, #E5E7EB 25%, transparent 25%),
+    linear-gradient(-45deg, #E5E7EB 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #E5E7EB 75%),
+    linear-gradient(-45deg, transparent 75%, #E5E7EB 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+}
+
+.foto-jenis-pratinjau img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.foto-jenis-pratinjau .bantuan {
+  margin: 0;
+  padding: 8px;
+  text-align: center;
+}
+
+.foto-jenis-tombol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.foto-jenis-kredit {
+  margin: 10px 0 0;
+}
+
+.foto-jenis-kredit .bantuan {
+  margin-top: 4px;
+}
+
+.foto-jenis-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border: 1px solid var(--garis);
+  border-radius: 6px;
+  background-color: #F3F4F6;
+  background-image:
+    linear-gradient(45deg, #E5E7EB 25%, transparent 25%),
+    linear-gradient(-45deg, #E5E7EB 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #E5E7EB 75%),
+    linear-gradient(-45deg, transparent 75%, #E5E7EB 75%);
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+  background-size: 10px 10px;
 }
 
 .form-posisi {
@@ -3715,6 +4068,10 @@ button {
     height: 360px;
   }
 
+  .halaman-dashboard .skeleton-peta {
+    min-height: 360px;
+  }
+
   .kartu-isi-laporan {
     padding: 10px 14px 14px;
   }
@@ -3869,29 +4226,74 @@ button {
   overflow: hidden;
 }
 
-.halaman-dashboard .pemuatan-baris {
-  height: 12px;
-  margin-bottom: 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #E8EEE4 25%, #F5F8F2 50%, #E8EEE4 75%);
-  background-size: 200% 100%;
-  animation: sipohon-skeleton 1.3s ease-in-out infinite;
-}
-
-.halaman-dashboard .pemuatan-baris-panjang { width: 78%; }
-.halaman-dashboard .pemuatan-baris-sedang { width: 56%; }
-.halaman-dashboard .pemuatan-baris-pendek { width: 38%; }
-
-.halaman-dashboard .pemuatan-kotak {
-  padding: 14px;
-  border: 1px solid var(--garis);
+/* Kerangka metrik, peta, laporan, dan tabel pada muat awal dashboard */
+.halaman-dashboard .skeleton-ikon-metrik {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
 }
 
-@keyframes sipohon-skeleton {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+.halaman-dashboard .kerangka-metrik-isi {
+  flex: 1 1 auto;
+  min-width: 0;
 }
+
+.halaman-dashboard .skeleton-metrik-label {
+  width: 64px;
+  height: 10px;
+  margin-bottom: 6px;
+}
+
+.halaman-dashboard .skeleton-metrik-nilai {
+  width: 56px;
+  height: 28px;
+  margin-bottom: 6px;
+}
+
+.halaman-dashboard .skeleton-metrik-sub {
+  width: 96px;
+  height: 10px;
+}
+
+/* Kerangka peta memakai sel grid yang sama dengan peta, bukan position: absolute. */
+.halaman-dashboard .skeleton-peta {
+  min-height: 420px;
+  border-radius: 0;
+  background-color: #E7ECE4;
+}
+
+.halaman-dashboard .kerangka-notif {
+  display: flex;
+  gap: 10px;
+  padding: 10px 8px;
+}
+
+.halaman-dashboard .kerangka-notif:not(:last-child) {
+  box-shadow: inset 0 -1px 0 #EEF1EC;
+}
+
+.halaman-dashboard .skeleton-notif-titik {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.halaman-dashboard .kerangka-notif-isi {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 7px;
+  min-width: 0;
+}
+
+.halaman-dashboard .skeleton-notif-judul { width: 58%; height: 11px; }
+.halaman-dashboard .skeleton-notif-cuplikan { width: 92%; height: 12px; }
+
+.halaman-dashboard .skeleton-tabel-baris { height: 14px; }
+.halaman-dashboard tr.baris-kerangka:nth-child(2n) .skeleton-tabel-baris { width: 88%; }
+.halaman-dashboard tr.baris-kerangka:nth-child(3n) .skeleton-tabel-baris { width: 74%; }
 
 .halaman-dashboard .detail-laporan-foto.foto-memuat {
   opacity: 0.55;
@@ -3933,6 +4335,18 @@ button {
   .halaman-dashboard .tambah-tabel-grup {
     width: 100%;
     margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masuk,
+  .skeleton::after {
+    animation: none !important;
+  }
+
+  .masuk {
+    opacity: 1;
+    transform: none;
   }
 }
 

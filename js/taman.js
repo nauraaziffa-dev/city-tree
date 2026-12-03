@@ -11,6 +11,75 @@
 
   const isiTaman = document.getElementById('isi-taman');
   let daftarPohonSaatIni = [];
+  let pengamatPenanda = null;
+
+  // Penanda melayang hanya tampil setelah kolom cari asli terlewat ke atas.
+  // Saat tersembunyi, penanda diberi aria-hidden dan tidak dapat difokus.
+  function aturTampilPenanda(penanda, tampak, fokusabel) {
+    if (!penanda) return;
+
+    if (!tampak && penanda.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+
+    penanda.classList.toggle('tampil', tampak);
+    if (tampak) {
+      penanda.removeAttribute('aria-hidden');
+      if ('inert' in penanda) penanda.inert = false;
+      else penanda.removeAttribute('inert');
+    } else {
+      penanda.setAttribute('aria-hidden', 'true');
+      if ('inert' in penanda) penanda.inert = true;
+      else penanda.setAttribute('inert', '');
+    }
+
+    (fokusabel || []).forEach((elemen) => {
+      if (!elemen) return;
+      if (tampak) elemen.removeAttribute('tabindex');
+      else elemen.setAttribute('tabindex', '-1');
+    });
+  }
+
+  function pasangPenandaGulir(pemicu, penanda, fokusabel) {
+    if (!pemicu || !penanda) return;
+    if (pengamatPenanda) pengamatPenanda.disconnect();
+
+    let terlihat = true;
+    let sudahTerlewat = false;
+    let tampak = false;
+
+    const bisaDigulir = () => document.documentElement.scrollHeight > window.innerHeight + 2;
+
+    const perbarui = () => {
+      const seharusnya = sudahTerlewat && !terlihat && bisaDigulir();
+      if (seharusnya === tampak) return;
+      tampak = seharusnya;
+      aturTampilPenanda(penanda, tampak, fokusabel);
+    };
+
+    if ('IntersectionObserver' in window) {
+      pengamatPenanda = new IntersectionObserver((entri) => {
+        const bagian = entri[entri.length - 1];
+        terlihat = bagian.isIntersecting;
+        sudahTerlewat = !bagian.isIntersecting && bagian.boundingClientRect.bottom <= 0;
+        perbarui();
+      }, { threshold: 0 });
+      pengamatPenanda.observe(pemicu);
+    } else {
+      const ukur = () => {
+        const kotak = pemicu.getBoundingClientRect();
+        terlihat = kotak.bottom > 0 && kotak.top < window.innerHeight;
+        sudahTerlewat = kotak.bottom <= 0;
+        perbarui();
+      };
+      window.addEventListener('scroll', ukur, { passive: true });
+      window.addEventListener('resize', ukur);
+      ukur();
+    }
+
+    window.addEventListener('resize', perbarui);
+    aturTampilPenanda(penanda, false, fokusabel);
+  }
 
   function esc(nilai) {
     const peta = {
@@ -100,22 +169,44 @@
     return jumlah + ' dari ' + total + ' pohon cocok';
   }
 
+  function terapkanMasuk(wadah) {
+    if (!wadah) return;
+    Array.prototype.slice.call(wadah.children, 0, 6).forEach((anak, urutan) => {
+      if (anak.classList.contains('penanda-melayang')) return;
+      anak.classList.add('masuk');
+      anak.style.setProperty('--jeda-masuk', String(urutan));
+    });
+  }
+
   function tampilkanMemuat() {
     isiTaman.innerHTML = `
-      <section class="kartu kartu-isi" aria-label="Memuat data kawasan">
-        <div class="pemuatan-taman" aria-hidden="true">
-          <div class="pemuatan-taman-kartu">
-            <div class="pemuatan-taman-baris pendek"></div>
-            <div class="pemuatan-taman-baris panjang"></div>
-            <div class="pemuatan-taman-baris sedang"></div>
+      <section class="kartu kartu-taman kerangka-taman" aria-label="Memuat data kawasan" aria-busy="true" role="status">
+        <div class="skeleton skeleton-taman-eyebrow"></div>
+        <div class="skeleton skeleton-taman-judul"></div>
+        <div class="skeleton skeleton-taman-sub"></div>
+        <div class="taman-statistik" aria-hidden="true">
+          <div class="taman-stat">
+            <div class="skeleton skeleton-taman-nilai"></div>
+            <div class="skeleton skeleton-taman-label"></div>
           </div>
-          <div class="pemuatan-taman-daftar">
-            <div class="pemuatan-taman-item"></div>
-            <div class="pemuatan-taman-item"></div>
-            <div class="pemuatan-taman-item"></div>
+          <div class="taman-stat">
+            <div class="skeleton skeleton-taman-nilai"></div>
+            <div class="skeleton skeleton-taman-label"></div>
           </div>
         </div>
-        <p class="teks-redup" style="margin-top:14px">Memuat data kawasan...</p>
+      </section>
+      <section class="bagian kartu kartu-isi" aria-hidden="true">
+        <div class="skeleton skeleton-daftar-judul"></div>
+        <div class="skeleton skeleton-daftar-sub"></div>
+        <div class="skeleton skeleton-kolom-cari"></div>
+        <div class="kerangka-daftar-pohon">
+          <div class="skeleton skeleton-baris-pohon"></div>
+          <div class="skeleton skeleton-baris-pohon"></div>
+          <div class="skeleton skeleton-baris-pohon"></div>
+          <div class="skeleton skeleton-baris-pohon"></div>
+          <div class="skeleton skeleton-baris-pohon"></div>
+          <div class="skeleton skeleton-baris-pohon"></div>
+        </div>
       </section>
     `;
   }
@@ -186,9 +277,18 @@
         <p class="jumlah-hasil" id="jumlah-hasil" aria-live="polite"></p>
         <div id="daftar-pohon"></div>
       </section>
+
+      <div class="penanda-melayang penanda-taman" id="penanda-taman" aria-hidden="true" inert>
+        <img class="penanda-logo" src="assets/DLHLog.png" alt="" width="22" height="22">
+        <span class="penanda-cari">
+          <span class="ikon-cari" aria-hidden="true">${IKON.cari}</span>
+          <input class="kontrol penanda-input" id="cari-pohon-ringkas" type="search" placeholder="Cari kode atau nama pohon" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cari kode pohon" aria-describedby="jumlah-hasil">
+        </span>
+      </div>
     `;
 
     pasangPencarian(daftarPohonSaatIni);
+    terapkanMasuk(isiTaman);
   }
 
   function pasangPencarian(semuaPohon) {
@@ -196,6 +296,8 @@
     const input = document.getElementById('cari-pohon');
     const daftar = document.getElementById('daftar-pohon');
     const jumlah = document.getElementById('jumlah-hasil');
+    const penanda = document.getElementById('penanda-taman');
+    const ringkas = document.getElementById('cari-pohon-ringkas');
     if (!form || !input || !daftar || !jumlah) return;
 
     function tampilkan() {
@@ -217,7 +319,17 @@
       jumlah.textContent = teksJumlah(hasil.length, semuaPohon.length, input.value);
     }
 
-    input.addEventListener('input', tampilkan);
+    // Kedua kolom cari berbagi satu nilai. Fokus tidak dipindahkan saat menyinkronkan.
+    function aturNilai(nilai) {
+      if (input.value !== nilai) input.value = nilai;
+      if (ringkas && ringkas.value !== nilai) ringkas.value = nilai;
+      tampilkan();
+    }
+
+    input.addEventListener('input', () => aturNilai(input.value));
+    if (ringkas) {
+      ringkas.addEventListener('input', () => aturNilai(ringkas.value));
+    }
     form.addEventListener('submit', (peristiwa) => {
       peristiwa.preventDefault();
       tampilkan();
@@ -228,12 +340,15 @@
         ? peristiwa.target.closest('[data-bersihkan]')
         : null;
       if (!tombol) return;
-      input.value = '';
-      tampilkan();
+      aturNilai('');
       input.focus();
     });
 
     tampilkan();
+
+    if (penanda) {
+      pasangPenandaGulir(form, penanda, [ringkas]);
+    }
   }
 
   async function muatKawasan() {

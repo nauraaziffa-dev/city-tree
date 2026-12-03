@@ -20,7 +20,85 @@
     pohon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 6 11h3l-2 4h10l-2-4h3L12 3Z"/><path d="M12 15v6M9 21h6"/></svg>'
   });
 
+  // Label ringkas khusus penanda melayang di atas layar.
+  const LABEL_RINGKAS = Object.freeze({
+    aman: 'Aman',
+    perhatian: 'Perhatian',
+    kritis: 'Kritis',
+    dikerjakan: 'Dikerjakan'
+  });
+
   const isiHalaman = document.getElementById('isi-halaman');
+
+  let pengamatPenanda = null;
+
+  // Penanda melayang hanya tampil setelah bagian aslinya terlewat ke atas.
+  // Saat tersembunyi, penanda diberi aria-hidden dan tidak dapat difokus.
+  function aturTampilPenanda(penanda, tampak, fokusabel) {
+    if (!penanda) return;
+
+    if (!tampak && penanda.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+
+    penanda.classList.toggle('tampil', tampak);
+    if (tampak) {
+      penanda.removeAttribute('aria-hidden');
+      if ('inert' in penanda) penanda.inert = false;
+      else penanda.removeAttribute('inert');
+    } else {
+      penanda.setAttribute('aria-hidden', 'true');
+      if ('inert' in penanda) penanda.inert = true;
+      else penanda.setAttribute('inert', '');
+    }
+
+    (fokusabel || []).forEach((elemen) => {
+      if (!elemen) return;
+      if (tampak) elemen.removeAttribute('tabindex');
+      else elemen.setAttribute('tabindex', '-1');
+    });
+  }
+
+  function pasangPenandaGulir(pemicu, penanda, fokusabel) {
+    if (!pemicu || !penanda) return;
+    if (pengamatPenanda) pengamatPenanda.disconnect();
+
+    let terlihat = true;
+    let sudahTerlewat = false;
+    let tampak = false;
+
+    const bisaDigulir = () => document.documentElement.scrollHeight > window.innerHeight + 2;
+
+    const perbarui = () => {
+      const seharusnya = sudahTerlewat && !terlihat && bisaDigulir();
+      if (seharusnya === tampak) return;
+      tampak = seharusnya;
+      aturTampilPenanda(penanda, tampak, fokusabel);
+    };
+
+    if ('IntersectionObserver' in window) {
+      pengamatPenanda = new IntersectionObserver((entri) => {
+        const bagian = entri[entri.length - 1];
+        terlihat = bagian.isIntersecting;
+        sudahTerlewat = !bagian.isIntersecting && bagian.boundingClientRect.bottom <= 0;
+        perbarui();
+      }, { threshold: 0 });
+      pengamatPenanda.observe(pemicu);
+    } else {
+      const ukur = () => {
+        const kotak = pemicu.getBoundingClientRect();
+        terlihat = kotak.bottom > 0 && kotak.top < window.innerHeight;
+        sudahTerlewat = kotak.bottom <= 0;
+        perbarui();
+      };
+      window.addEventListener('scroll', ukur, { passive: true });
+      window.addEventListener('resize', ukur);
+      ukur();
+    }
+
+    window.addEventListener('resize', perbarui);
+    aturTampilPenanda(penanda, false, fokusabel);
+  }
 
   function esc(nilai) {
     const peta = {
@@ -88,18 +166,57 @@
     await muatDanTampilkan(kode, mentah);
   }
 
+  function terapkanMasuk(wadah) {
+    if (!wadah) return;
+    Array.prototype.slice.call(wadah.children, 0, 6).forEach((anak, urutan) => {
+      if (anak.classList.contains('penanda-melayang')) return;
+      anak.classList.add('masuk');
+      anak.style.setProperty('--jeda-masuk', String(urutan));
+    });
+  }
+
   function tampilkanMemuat() {
     isiHalaman.innerHTML = `
-      <section class="kartu kartu-isi kerangka-loading" aria-label="Memuat data pohon" aria-busy="true" role="status">
-        <div class="kerangka-garis kerangka-judul"></div>
-        <div class="kerangka-garis kerangka-sub"></div>
-        <div class="kerangka-grid" aria-hidden="true">
-          <div class="kerangka-kotak"></div>
-          <div class="kerangka-kotak"></div>
-          <div class="kerangka-kotak"></div>
-          <div class="kerangka-kotak"></div>
+      <section class="kartu kartu-pohon" aria-label="Memuat data pohon" aria-busy="true" role="status">
+        <div class="kepala-pohon">
+          <div class="kerangka-identitas">
+            <div class="skeleton skeleton-kode-pohon"></div>
+            <div class="skeleton skeleton-judul-pohon"></div>
+            <div class="skeleton skeleton-latin-pohon"></div>
+            <div class="skeleton skeleton-badge-pohon"></div>
+          </div>
+          <figure class="foto-pohon" aria-hidden="true">
+            <div class="skeleton skeleton-foto-pohon"></div>
+          </figure>
         </div>
-        <p class="teks-redup">Memuat data pohon...</p>
+        <div class="kartu-isi">
+          <div class="statistik-grid" aria-hidden="true">
+            <div class="statistik">
+              <div class="skeleton skeleton-ikon-stat"></div>
+              <div class="skeleton skeleton-label-stat"></div>
+              <div class="skeleton skeleton-nilai-stat"></div>
+            </div>
+            <div class="statistik">
+              <div class="skeleton skeleton-ikon-stat"></div>
+              <div class="skeleton skeleton-label-stat"></div>
+              <div class="skeleton skeleton-nilai-stat"></div>
+            </div>
+            <div class="statistik">
+              <div class="skeleton skeleton-ikon-stat"></div>
+              <div class="skeleton skeleton-label-stat"></div>
+              <div class="skeleton skeleton-nilai-stat"></div>
+            </div>
+            <div class="statistik">
+              <div class="skeleton skeleton-ikon-stat"></div>
+              <div class="skeleton skeleton-label-stat"></div>
+              <div class="skeleton skeleton-nilai-stat"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="bagian" aria-hidden="true">
+        <div class="skeleton skeleton-akordeon"></div>
+        <div class="skeleton skeleton-akordeon"></div>
       </section>
     `;
   }
@@ -175,6 +292,13 @@
     `;
   }
 
+  function bentukTajukAman(nilai) {
+    const bentuk = String(nilai === null || nilai === undefined ? '' : nilai)
+      .trim()
+      .toLowerCase();
+    return ['bulat', 'kerucut', 'melebar', 'payung'].includes(bentuk) ? bentuk : 'bulat';
+  }
+
   function tampilkanPohon(pohon, statusForm) {
     document.title = pohon.id + ' ' + pohon.nama + ' — Sistem Informasi Pohon Perkotaan';
 
@@ -186,6 +310,7 @@
     const status = statusTampil(pohon, laporanAktif);
     const statusKelas = kelasStatus(status);
     const labelStatus = window.SIPohon.LABEL_STATUS[status] || 'Status tidak dikenal';
+    const labelRingkas = LABEL_RINGKAS[status] || 'Perhatian';
 
     isiHalaman.innerHTML = `
       <section class="kartu kartu-pohon" aria-labelledby="judul-pohon">
@@ -194,8 +319,9 @@
             <p class="kode-pohon">${esc(pohon.id)}</p>
             <h1 class="judul-pohon" id="judul-pohon">${esc(pohon.nama)}</h1>
             <p class="nama-latin">${esc(pohon.namaLatin)}</p>
+            <span class="badge badge-${statusKelas}" id="badge-status">${esc(labelStatus)}</span>
           </div>
-          <span class="badge badge-${statusKelas}" id="badge-status">${esc(labelStatus)}</span>
+          ${fotoPohonHtml(pohon)}
           <div class="wadah-progres" id="wadah-progres">${progresHtml(laporanAktif)}</div>
         </div>
         <div class="kartu-isi">
@@ -210,9 +336,97 @@
       </section>
 
       ${bagianLaporHtml(pohon, laporanAktif, keadaanForm)}
+
+      <button class="penanda-melayang penanda-pohon" type="button" id="penanda-pohon" aria-hidden="true" inert aria-label="Kembali ke atas. ${esc(pohon.id)} ${esc(pohon.nama)}. Status ${esc(labelRingkas)}.">
+        <span class="penanda-pohon-kode">${esc(pohon.id)}</span>
+        <span class="penanda-pohon-nama">${esc(pohon.nama)}</span>
+        <span class="badge badge-${statusKelas} penanda-badge">${esc(labelRingkas)}</span>
+      </button>
     `;
 
     pasangFormLaporan(pohon);
+    pasangFotoPohon();
+    terapkanMasuk(isiHalaman);
+
+    const pemicuPenanda = isiHalaman.querySelector('.identitas-pohon');
+    const penandaPohon = document.getElementById('penanda-pohon');
+    if (pemicuPenanda && penandaPohon) {
+      penandaPohon.addEventListener('click', () => {
+        const kurangiGerak = window.matchMedia
+          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: kurangiGerak ? 'auto' : 'smooth' });
+      });
+      pasangPenandaGulir(pemicuPenanda, penandaPohon, [penandaPohon]);
+    }
+  }
+
+  // Foto jenis pohon di sisi kanan kepala kartu. Bila tidak ada foto,
+  // dipakai siluet SVG sesuai bentuk tajuk agar kartu tetap seimbang.
+  function fotoPohonHtml(pohon) {
+    const jenis = pohon.jenis || {};
+    const namaJenis = String(jenis.nama || '').trim() || 'Pohon';
+    const fotoUrl = String(jenis.fotoUrl || '').trim();
+    const kredit = fotoUrl ? String(jenis.fotoKredit || '').trim() : '';
+    const bentuk = bentukTajukAman(jenis.bentukTajuk);
+
+    const isiFoto = fotoUrl
+      ? `<span class="foto-pohon-placeholder" aria-hidden="true"></span>
+        <img class="foto-pohon-gambar" src="${esc(fotoUrl)}" alt="Foto pohon ${esc(namaJenis)}" loading="lazy" width="360" height="480" data-bentuk="${esc(bentuk)}">`
+      : siluetPohonHtml(bentuk);
+
+    const kreditHtml = kredit
+      ? `<p class="foto-pohon-kredit" title="${esc(kredit)}">${esc(kredit)}</p>`
+      : '';
+
+    return `
+      <figure class="foto-pohon">
+        <div class="foto-pohon-bingkai">${isiFoto}</div>
+      </figure>
+      ${kreditHtml}
+    `;
+  }
+
+  function siluetPohonHtml(bentuk) {
+    const bentukAman = bentukTajukAman(bentuk);
+    const gambar = {
+      bulat: '<ellipse cx="180" cy="200" rx="130" ry="180"/><rect x="168" y="340" width="24" height="130" rx="8"/>',
+      kerucut: '<path d="M180 18 332 400H28Z"/><rect x="168" y="382" width="24" height="88" rx="8"/>',
+      melebar: '<ellipse cx="180" cy="170" rx="168" ry="150"/><rect x="168" y="300" width="24" height="170" rx="8"/>',
+      payung: '<path d="M10 190a170 170 0 0 1 340 0Z"/><rect x="168" y="188" width="24" height="282" rx="8"/>'
+    }[bentukAman];
+
+    return `<svg class="foto-pohon-gambar foto-pohon-siluet" viewBox="0 0 360 480" width="360" height="480" fill="#A9C7A0" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax meet">${gambar}</svg>`;
+  }
+
+  function pasangFotoPohon() {
+    const bingkai = document.querySelector('.foto-pohon-bingkai');
+    if (!bingkai) return;
+
+    // Kredit digeser ke bawah garis pemisah, jadi isi kartu diberi ruang ekstra.
+    const kartu = bingkai.closest('.kartu-pohon');
+    if (kartu && kartu.querySelector('.foto-pohon-kredit')) {
+      kartu.classList.add('punya-kredit');
+    }
+
+    const gambar = bingkai.querySelector('img.foto-pohon-gambar');
+    if (!gambar) return;
+
+    const bentuk = gambar.getAttribute('data-bentuk') || 'bulat';
+    const pakaiSiluet = () => {
+      bingkai.innerHTML = siluetPohonHtml(bentuk);
+    };
+
+    gambar.addEventListener('load', () => {
+      if (gambar.naturalWidth > 0) bingkai.classList.add('sudah-termuat');
+      else pakaiSiluet();
+    }, { once: true });
+    gambar.addEventListener('error', pakaiSiluet, { once: true });
+
+    // Bila gambar sudah selesai (dari cache) sebelum pendengar dipasang.
+    if (gambar.complete) {
+      if (gambar.naturalWidth > 0) bingkai.classList.add('sudah-termuat');
+      else pakaiSiluet();
+    }
   }
 
   function kartuStatistik(ikon, label, nilai, sub) {
