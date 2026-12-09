@@ -12,13 +12,31 @@
   let panelKamera = null;
 
   const IKON = Object.freeze({
-    usia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3c0 4.8 4 6 4 9s-4 4.2-4 9M16 3c0 4.8-4 6-4 9s4 4.2 4 9"/></svg>',
-    air: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9.5 15.2a2.6 2.6 0 0 0 2.5 2.3"/></svg>',
-    pangkas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="m8.4 8.4 11.6 11M8.4 15.6 20 4.6"/></svg>',
-    kesehatan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 5.7a5 5 0 0 0-7.1 0L12 7.4l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.2a5 5 0 0 0 0-7.1Z"/><path d="M3.4 12h4.2l1.8-3 2.9 6 1.9-3h6.4"/></svg>',
     kamera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     pohon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 6 11h3l-2 4h10l-2-4h3L12 3Z"/><path d="M12 15v6M9 21h6"/></svg>'
   });
+
+  // Ilustrasi dua warna untuk kartu statistik. Class di dalam SVG dipakai CSS animasi.
+  const ILUSTRASI_STAT = Object.freeze({
+    usia: `<svg class="ikon-stat-svg" viewBox="0 0 48 48" role="img" aria-label="Tunas pohon" focusable="false">
+      <ellipse cx="24" cy="42" rx="13" ry="3" fill="#2D5A27" opacity=".15"/>
+      <g class="tunas"><path d="M24 41V24" stroke="#8A5A2B" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <path class="daun1" d="M24 26C14 26 9 20 9 12c8 0 15 4 15 14Z" fill="#7BB661"/>
+      <path class="daun2" d="M24 22c0-8 5-13 15-13 0 8-6 13-15 13Z" fill="#2D5A27"/></g>
+    </svg>`,
+    air: `<svg class="ikon-stat-svg" viewBox="0 0 48 48" role="img" aria-label="Tetes air" focusable="false">
+      <ellipse class="riak" cx="24" cy="43" rx="12" ry="2.5" fill="none" stroke="#1F4E79" stroke-width="1.6"/>
+      <g class="tetes"><path d="M24 5C31 14 36 20 36 27a12 12 0 0 1-24 0c0-7 5-13 12-22Z" fill="#5B9BD5"/>
+      <path d="M17.5 28a6.5 6.5 0 0 0 5.5 6.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".9"/></g>
+    </svg>`,
+    pangkas: `<svg class="ikon-stat-svg" viewBox="0 0 48 48" role="img" aria-label="Gunting pangkas" focusable="false">
+      <g class="bilah1"><path d="M17 31 34 8" stroke="#7A4B00" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="14" cy="36" r="6" fill="#F2B84B"/><circle cx="14" cy="36" r="2.4" fill="#fff"/></g>
+      <g class="bilah2"><path d="M31 31 14 8" stroke="#7A4B00" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="34" cy="36" r="6" fill="#F2B84B"/><circle cx="34" cy="36" r="2.4" fill="#fff"/></g>
+      <circle cx="24" cy="22.5" r="2.2" fill="#7A4B00"/>
+    </svg>`
+  });
+
+  const PANAH_AKORDEON = '<svg class="akordeon-panah" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1B3B1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
 
   // Label ringkas khusus penanda melayang di atas layar.
   const LABEL_RINGKAS = Object.freeze({
@@ -346,6 +364,7 @@
 
     pasangFormLaporan(pohon);
     pasangFotoPohon();
+    pasangAnimasiStatistik();
     terapkanMasuk(isiHalaman);
 
     const pemicuPenanda = isiHalaman.querySelector('.identitas-pohon');
@@ -429,13 +448,89 @@
     }
   }
 
-  function kartuStatistik(ikon, label, nilai, sub) {
+  function putarAnimasiKartu(kartu) {
+    if (!kartu) return;
+    kartu.classList.remove('play');
+    // Memaksa reflow agar animasi CSS dapat dimulai ulang.
+    void kartu.offsetWidth;
+    kartu.classList.add('play');
+  }
+
+  // Animasi hanya dimainkan sekali saat kartu pertama kali terlihat.
+  // Klik, Enter, atau Spasi memutar ulang animasi kartu tersebut.
+  function pasangAnimasiStatistik() {
+    const daftarKartu = Array.prototype.slice.call(
+      document.querySelectorAll('#isi-halaman .statistik-grid .statistik-animasi')
+    );
+    if (!daftarKartu.length) return;
+
+    daftarKartu.forEach((kartu) => {
+      kartu.setAttribute('tabindex', '0');
+      kartu.addEventListener('click', () => putarAnimasiKartu(kartu));
+      kartu.addEventListener('keydown', (peristiwa) => {
+        if (peristiwa.key !== 'Enter' && peristiwa.key !== ' ' && peristiwa.key !== 'Spacebar') return;
+        peristiwa.preventDefault();
+        putarAnimasiKartu(kartu);
+      });
+    });
+
+    if (!('IntersectionObserver' in window)) {
+      daftarKartu.forEach(putarAnimasiKartu);
+      return;
+    }
+
+    const pengamat = new IntersectionObserver((entri, pengamatAktif) => {
+      entri.forEach((bagian) => {
+        if (!bagian.isIntersecting) return;
+        bagian.target.classList.add('play');
+        pengamatAktif.unobserve(bagian.target);
+      });
+    }, { threshold: 0.25 });
+
+    daftarKartu.forEach((kartu) => pengamat.observe(kartu));
+  }
+
+  function ilustrasiKesehatan(warna) {
+    return `<svg class="ikon-stat-svg" viewBox="0 0 48 48" role="img" aria-label="Hati sehat" focusable="false">
+      <g class="hati"><path d="M24 42S6 31 6 19a9 9 0 0 1 18-4 9 9 0 0 1 18 4c0 12-18 23-18 23Z" fill="${warna}"/>
+      <path d="M12 24h6l3-6 5 11 3-5h7" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+    </svg>`;
+  }
+
+  function warnaKesehatan(nilai) {
+    if (nilai >= 75) return { hati: '#7BB661', kelas: 'kesehatan-baik', bar: 'bar-kesehatan-baik' };
+    if (nilai >= 50) return { hati: '#E8A63A', kelas: 'kesehatan-sedang', bar: 'bar-kesehatan-sedang' };
+    return { hati: '#D9534F', kelas: 'kesehatan-rendah', bar: 'bar-kesehatan-rendah' };
+  }
+
+  // Selisih hari kalender WIB (UTC+7, tanpa waktu musim panas).
+  function selisihHariKalenderWIB(nilai) {
+    const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nilai || '').trim());
+    if (!cocok) return null;
+    const target = Date.UTC(Number(cocok[1]), Number(cocok[2]) - 1, Number(cocok[3]));
+    const sekarangWIB = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const hariIni = Date.UTC(
+      sekarangWIB.getUTCFullYear(),
+      sekarangWIB.getUTCMonth(),
+      sekarangWIB.getUTCDate()
+    );
+    return Math.round((target - hariIni) / 86400000);
+  }
+
+  function teksSelisihHari(selisih) {
+    if (selisih > 0) return 'dalam ' + selisih + ' hari';
+    if (selisih === 0) return 'hari ini';
+    if (selisih < 0) return 'terlambat ' + Math.abs(selisih) + ' hari';
+    return '';
+  }
+
+  function kartuStatistik(ikon, label, nilai, sub, subKelas) {
     return `
-      <div class="statistik">
-        <span class="ikon-stat" aria-hidden="true">${IKON[ikon]}</span>
+      <div class="statistik statistik-animasi" tabindex="0">
+        <span class="ikon-stat ikon-stat-${ikon}">${ILUSTRASI_STAT[ikon]}</span>
         <p class="label-stat">${esc(label)}</p>
         <p class="nilai-stat">${esc(nilai)}</p>
-        ${sub ? `<p class="sub-stat">${esc(sub)}</p>` : ''}
+        ${sub ? `<p class="sub-stat${subKelas ? ' ' + subKelas : ''}">${esc(sub)}</p>` : ''}
       </div>
     `;
   }
@@ -445,21 +540,26 @@
     const resapan = pohon.resapanAir || {};
     const liter = Number(resapan.liter);
     const subResapan = Number.isFinite(liter) ? '±' + liter + ' L/hari' : 'Data belum tersedia';
-    const jadwal = pohon.jadwalPangkas
-      ? window.SIPohon.formatTanggalIndonesia(pohon.jadwalPangkas)
-      : 'Belum dijadwalkan';
+    const jadwalMentah = String(pohon.jadwalPangkas || '').trim();
+    const selisihJadwal = selisihHariKalenderWIB(jadwalMentah);
+    const jadwal = selisihJadwal === null
+      ? 'Belum dijadwalkan'
+      : window.SIPohon.formatTanggalIndonesia(jadwalMentah);
+    const subJadwal = selisihJadwal === null ? '' : teksSelisihHari(selisihJadwal);
+    const subKelasJadwal = selisihJadwal !== null && selisihJadwal < 0 ? 'sub-stat-terlambat' : '';
+    const warnaHati = warnaKesehatan(kesehatan);
 
     return `
       <div class="statistik-grid">
         ${kartuStatistik('usia', 'Estimasi Usia', (Number(pohon.usia) || 0) + ' tahun')}
         ${kartuStatistik('air', 'Daya Resapan Air', resapan.tingkat || '-', subResapan)}
-        ${kartuStatistik('pangkas', 'Jadwal Pemangkasan', jadwal)}
-        <div class="statistik">
-          <span class="ikon-stat" aria-hidden="true">${IKON.kesehatan}</span>
+        ${kartuStatistik('pangkas', 'Jadwal Pemangkasan', jadwal, subJadwal, subKelasJadwal)}
+        <div class="statistik statistik-animasi statistik-kesehatan" tabindex="0">
+          <span class="ikon-stat ikon-stat-kesehatan ${warnaHati.kelas}">${ilustrasiKesehatan(warnaHati.hati)}</span>
           <p class="label-stat">Tingkat Kesehatan</p>
           <p class="nilai-stat">${kesehatan}%</p>
           <div class="bar-kesehatan" role="progressbar" aria-label="Tingkat kesehatan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${kesehatan}">
-            <div class="bar-kesehatan-isi" style="width: ${kesehatan}%"></div>
+            <div class="bar-kesehatan-isi ${warnaHati.bar}" style="width: ${kesehatan}%"></div>
           </div>
         </div>
       </div>
@@ -489,7 +589,7 @@
 
     return `
       <details class="akordeon">
-        <summary>Info Jenis Pohon</summary>
+        <summary>Info Jenis Pohon${PANAH_AKORDEON}</summary>
         <div class="akordeon-isi">${ringkas}${bagian}</div>
       </details>
     `;
@@ -507,7 +607,7 @@
 
     return `
       <details class="akordeon">
-        <summary>Manfaat bagi mikro-iklim jalan</summary>
+        <summary>Manfaat bagi mikro-iklim jalan${PANAH_AKORDEON}</summary>
         <div class="akordeon-isi">
           <p class="info-jenis-teks">${esc(manfaat)}</p>
         </div>
@@ -533,7 +633,7 @@
 
     return `
       <details class="akordeon">
-        <summary>Riwayat Pemeliharaan</summary>
+        <summary>Riwayat Pemeliharaan${PANAH_AKORDEON}</summary>
         <div class="akordeon-isi">${isi}</div>
       </details>
     `;

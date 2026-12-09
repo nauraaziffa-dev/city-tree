@@ -24,6 +24,8 @@
   let posisiPilih = null;
   let idTerpilih = null;
   let tampilanAktif = 'dashboard';
+  let timerTutupSidebar = null;
+  let lewatiBukaKarenaFokus = false;
 
   // Satu peta Leaflet dipakai bergantian di Dashboard dan Data Pohon.
   let peta = null;
@@ -48,6 +50,8 @@
   let janjiMuat = null;
   let sudahMuatAwal = false;
   let animasiAwalSelesai = false;
+  const tampilanPernahDibuka = Object.create(null);
+  const masukSudahDimainkan = Object.create(null);
   let urutanFotoLaporan = 0;
   let sedangMenyimpanLaporan = false;
   let sedangMenyimpanPohon = false;
@@ -81,6 +85,9 @@
     el.deskripsiSegera = document.getElementById('deskripsi-segera');
     el.kembaliDasbor = document.getElementById('kembali-dasbor');
     el.sidebar = document.getElementById('sidebar-dasbor');
+    el.pil = document.getElementById('pil-dasbor');
+    el.pilBungkus = document.getElementById('pil-bungkus');
+    el.tombolKeluar = document.getElementById('tombol-keluar');
     el.lapisanSidebar = document.getElementById('lapisan-sidebar');
     el.tombolMenu = document.getElementById('tombol-menu-dasbor');
     el.menu = Array.from(document.querySelectorAll('.menu-dasbor'));
@@ -590,6 +597,20 @@
     });
   }
 
+  // Animasi masuk hanya diputar sekali saat menu pertama kali dibuka. Render
+  // ulang (pembaruan 30 detik atau pindah tab) tidak memanggil fungsi ini.
+  function mainkanMasukMenu(nama, akar, selektor) {
+    if (masukSudahDimainkan[nama] || !akar) return;
+    const kelompok = Array.from(akar.querySelectorAll(selektor));
+    if (!kelompok.length) return;
+
+    masukSudahDimainkan[nama] = true;
+    kelompok.slice(0, 6).forEach((node, urutan) => {
+      node.classList.add('masuk');
+      node.style.setProperty('--jeda-masuk', String(urutan));
+    });
+  }
+
   function selesaikanPemuatanAwal() {
     if (el.pemuatanAwal) el.pemuatanAwal.hidden = true;
     if (el.tombolCobaLagi) el.tombolCobaLagi.hidden = true;
@@ -685,6 +706,16 @@
     el.jumlahLaporan.textContent = metrik.laporanBaru + ' baru';
     el.lencanaLaporan.textContent = metrik.laporanBaru;
     el.lencanaLaporan.hidden = metrik.laporanBaru === 0;
+
+    // Lencana berupa titik, jadi jumlah laporan tetap diumumkan lewat label.
+    const menuLaporan = el.menu.find((tombol) => tombol.dataset.tampilan === 'laporan');
+    if (menuLaporan) {
+      const label = metrik.laporanBaru
+        ? 'Daftar Laporan Warga — ' + metrik.laporanBaru + ' laporan baru'
+        : 'Daftar Laporan Warga';
+      menuLaporan.setAttribute('aria-label', label);
+      menuLaporan.setAttribute('title', label);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1248,6 +1279,67 @@
       const berjalan = aktif.filter((laporan) => Number(laporan.tahap) < 5).length;
       el.ringkasanLaporan.textContent = aktif.length + ' laporan · ' + berjalan + ' berjalan';
     }
+  }
+
+  // Kerangka daftar laporan memakai grid yang sama dengan kartu akhir. Begitu
+  // renderLaporan() mengisi wadahnya, seluruh kerangka otomatis terhapus.
+  function kerangkaLaporanHtml() {
+    return `
+      <div class="laporan-kartu kerangka-laporan" data-skeleton aria-hidden="true">
+        <div class="kerangka-laporan-kepala">
+          <div class="kerangka-laporan-teks">
+            <div class="skeleton skeleton-laporan-kode"></div>
+            <div class="skeleton skeleton-laporan-pohon"></div>
+          </div>
+          <div class="skeleton skeleton-laporan-badge"></div>
+        </div>
+        <div class="skeleton skeleton-laporan-cuplikan"></div>
+        <div class="skeleton skeleton-laporan-meta"></div>
+        <div class="laporan-aksi">
+          <div class="skeleton skeleton-laporan-tombol"></div>
+          <div class="skeleton skeleton-laporan-tombol"></div>
+          <div class="skeleton skeleton-laporan-grup"></div>
+          <div class="skeleton skeleton-laporan-grup"></div>
+          <div class="skeleton skeleton-laporan-tombol"></div>
+          <div class="skeleton skeleton-laporan-tombol"></div>
+          <div class="skeleton skeleton-laporan-tombol"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function tampilkanKerangkaLaporan() {
+    if (!el.daftarLaporanLengkap) return false;
+    el.daftarLaporanLengkap.innerHTML = Array.from({ length: 5 }, kerangkaLaporanHtml).join('');
+    return true;
+  }
+
+  function bukaLaporanPertama() {
+    const adaKerangka = tampilkanKerangkaLaporan();
+    const tampilkanIsi = () => {
+      renderLaporan();
+      mainkanMasukMenu('laporan', el.daftarLaporanLengkap, '.laporan-kartu, .laporan-kosong');
+    };
+
+    if (!adaKerangka) {
+      tampilkanIsi();
+      return;
+    }
+
+    // Tunggu pemuatan data yang sedang berjalan, lalu beri satu frame agar
+    // kerangka sempat tampil sebelum diganti isi sebenarnya.
+    const tungguData = janjiMuat
+      ? Promise.resolve(janjiMuat).catch(() => {})
+      : Promise.resolve();
+    const beriSatuFrame = () => new Promise((selesai) => {
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(selesai));
+      } else {
+        window.setTimeout(selesai, 16);
+      }
+    });
+
+    tungguData.then(beriSatuFrame).then(tampilkanIsi);
   }
 
   function labelStatusLaporan(status) {
@@ -2261,8 +2353,10 @@
     const tampilJenis = nama === 'jenis-pohon';
     const tampilJadwal = nama === 'jadwal';
     const tampilSegera = !tampilDashboard && !tampilLaporan && !tampilData && !tampilJenis && !tampilJadwal;
+    const pertamaDibuka = !tampilanPernahDibuka[nama];
 
     tampilanAktif = nama;
+    tampilanPernahDibuka[nama] = true;
     pindahkanPeta(tampilData);
 
     el.tampilanDashboard.hidden = !tampilDashboard;
@@ -2275,9 +2369,24 @@
     // Peta sempat tersembunyi di halaman lain; ukur ulang setelah tampil.
     if (tampilDashboard || tampilData) mintaUkuranPeta();
 
-    if (tampilLaporan) renderLaporan();
-    if (tampilJenis) muatDanRenderJenis(true);
-    if (tampilJadwal) muatDanRenderJadwal(true);
+    if (tampilLaporan) {
+      if (pertamaDibuka) bukaLaporanPertama();
+      else renderLaporan();
+    }
+    if (tampilJenis) {
+      muatDanRenderJenis(true).then(() => {
+        if (pertamaDibuka) {
+          mainkanMasukMenu('jenis', el.tampilanJenisPohon, '.tabel-gulir');
+        }
+      });
+    }
+    if (tampilJadwal) {
+      muatDanRenderJadwal(true).then(() => {
+        if (pertamaDibuka) {
+          mainkanMasukMenu('jadwal', el.tampilanJadwal, '.tabel-gulir');
+        }
+      });
+    }
 
     if (tampilSegera) {
       el.deskripsiSegera.textContent = DESKRIPSI_SEGERA[nama] || 'Fitur ini akan tersedia pada versi berikutnya.';
@@ -2287,39 +2396,152 @@
   }
 
   function sidebarTerbuka() {
-    return el.sidebar.classList.contains('terbuka');
+    return Boolean(el.sidebar && el.sidebar.classList.contains('terbuka'));
+  }
+
+  function layarSempitAtauSentuh() {
+    if (window.innerWidth < 1024) return true;
+    if (typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(hover: none)').matches ||
+      window.matchMedia('(pointer: coarse)').matches;
   }
 
   function bukaSidebar() {
+    if (!el.sidebar) return;
+    if (timerTutupSidebar) {
+      window.clearTimeout(timerTutupSidebar);
+      timerTutupSidebar = null;
+    }
     el.sidebar.classList.add('terbuka');
-    el.lapisanSidebar.hidden = false;
-    el.tombolMenu.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('kunci-gulir');
-    const pertama = el.sidebar.querySelector('.menu-dasbor');
-    if (pertama) window.setTimeout(() => pertama.focus(), 60);
+    if (el.tombolMenu) el.tombolMenu.setAttribute('aria-expanded', 'true');
   }
 
   function tutupSidebar(kembalikanFokus) {
-    if (!sidebarTerbuka()) return;
-    el.sidebar.classList.remove('terbuka');
-    el.lapisanSidebar.hidden = true;
-    el.tombolMenu.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('kunci-gulir');
-    if (kembalikanFokus) el.tombolMenu.focus();
+    if (timerTutupSidebar) {
+      window.clearTimeout(timerTutupSidebar);
+      timerTutupSidebar = null;
+    }
+    if (el.sidebar) el.sidebar.classList.remove('terbuka');
+    if (el.tombolMenu) el.tombolMenu.setAttribute('aria-expanded', 'false');
+    if (kembalikanFokus) {
+      // Di layar lebar tombol hamburger tersembunyi, jadi fokus kembali ke menu.
+      const tombolMenuTerlihat = el.tombolMenu && el.tombolMenu.offsetParent !== null;
+      if (tombolMenuTerlihat) {
+        el.tombolMenu.focus();
+      } else if (el.menu.length) {
+        const aktif = el.menu.find((tombol) => tombol.classList.contains('aktif'));
+        const tujuan = aktif || el.menu[0];
+        if (document.activeElement === tujuan) {
+          lewatiBukaKarenaFokus = false;
+        } else {
+          // Cegah fokus balik ini langsung membuka label lagi.
+          lewatiBukaKarenaFokus = true;
+          tujuan.focus();
+        }
+      }
+    }
+  }
+
+  // Kursor yang keluar dari pil baru menutup label setelah jeda singkat.
+  function jadwalkanTutupSidebar() {
+    if (timerTutupSidebar) window.clearTimeout(timerTutupSidebar);
+    timerTutupSidebar = window.setTimeout(() => {
+      timerTutupSidebar = null;
+      tutupSidebar(false);
+    }, 300);
   }
 
   function pasangNavigasi() {
+    // Fokus karena sentuhan tidak boleh membuka label sebelum ketukan pertama
+    // sempat ditangani oleh tombol menu. Fokus dari keyboard tetap membuka.
+    let inputKeyboardTerakhir = false;
+    document.addEventListener('keydown', () => {
+      inputKeyboardTerakhir = true;
+    }, true);
+    document.addEventListener('pointerdown', () => {
+      inputKeyboardTerakhir = false;
+    }, true);
+
     el.menu.forEach((tombol) => {
-      tombol.addEventListener('click', () => {
+      tombol.addEventListener('click', (peristiwa) => {
+        // Di layar sentuh/sempit, ketukan pertama membuka nama menu lebih dulu.
+        if (peristiwa.detail !== 0 && layarSempitAtauSentuh() && !sidebarTerbuka()) {
+          peristiwa.preventDefault();
+          bukaSidebar();
+          return;
+        }
+
         const target = tombol.dataset.tampilan;
         tutupDetail();
         tutupSemuaDialogLaporan();
         tutupFormPohon();
         tutupFormJenis();
         tampilkanTampilan(target);
-        tutupSidebar(false);
+        if (layarSempitAtauSentuh()) tutupSidebar(false);
       });
     });
+
+    const tautanPublik = el.sidebar
+      ? el.sidebar.querySelector('.rail-tautan')
+      : null;
+    if (tautanPublik) {
+      tautanPublik.addEventListener('click', (peristiwa) => {
+        if (peristiwa.detail !== 0 && layarSempitAtauSentuh() && !sidebarTerbuka()) {
+          peristiwa.preventDefault();
+          bukaSidebar();
+          return;
+        }
+        if (layarSempitAtauSentuh()) tutupSidebar(false);
+      });
+    }
+
+    if (el.tombolKeluar) {
+      el.tombolKeluar.addEventListener('click', (peristiwa) => {
+        if (peristiwa.detail !== 0 && layarSempitAtauSentuh() && !sidebarTerbuka()) {
+          peristiwa.preventDefault();
+          peristiwa.stopImmediatePropagation();
+          bukaSidebar();
+        }
+      }, true);
+    }
+
+    const areaInteraktif = [el.pil, el.tombolKeluar].filter(Boolean);
+    areaInteraktif.forEach((area) => {
+      area.addEventListener('pointerenter', (peristiwa) => {
+        if (peristiwa.pointerType !== 'touch') bukaSidebar();
+      });
+
+      area.addEventListener('pointerleave', (peristiwa) => {
+        if (peristiwa.pointerType !== 'touch') jadwalkanTutupSidebar();
+      });
+    });
+
+    if (el.sidebar) {
+      el.sidebar.addEventListener('focusin', (peristiwa) => {
+        if (lewatiBukaKarenaFokus) {
+          lewatiBukaKarenaFokus = false;
+          return;
+        }
+        if (el.tombolKeluar && el.tombolKeluar.contains(peristiwa.target)) {
+          if (inputKeyboardTerakhir) bukaSidebar();
+          return;
+        }
+        if (el.pil && el.pil.contains(peristiwa.target) && inputKeyboardTerakhir) {
+          bukaSidebar();
+        }
+      });
+
+      el.sidebar.addEventListener('focusout', (peristiwa) => {
+        const tujuan = peristiwa.relatedTarget;
+        const masihDiSidebar = el.sidebar.contains(tujuan);
+        const masihDiArea = areaInteraktif.some((area) => area.contains(tujuan));
+        if (!masihDiSidebar || !masihDiArea) {
+          // Tutup jika fokus benar-benar keluar dari pil/keluar.
+          const fokusKeluar = !areaInteraktif.some((area) => area.contains(tujuan));
+          if (fokusKeluar) jadwalkanTutupSidebar();
+        }
+      });
+    }
 
     el.kembaliDasbor.addEventListener('click', () => {
       tutupDetail();
@@ -2331,12 +2553,25 @@
       if (menuDashboard) menuDashboard.focus();
     });
 
-    el.tombolMenu.addEventListener('click', () => {
-      if (sidebarTerbuka()) tutupSidebar(true);
-      else bukaSidebar();
+    el.tombolMenu.addEventListener('click', (peristiwa) => {
+      if (sidebarTerbuka()) {
+        tutupSidebar(true);
+        return;
+      }
+      bukaSidebar();
+      if (peristiwa.detail === 0) {
+        const pertama = el.sidebar.querySelector('.menu-dasbor');
+        if (pertama) pertama.focus();
+      }
     });
 
-    el.lapisanSidebar.addEventListener('click', () => tutupSidebar(true));
+    document.addEventListener('pointerdown', (peristiwa) => {
+      if (!sidebarTerbuka() || !el.sidebar) return;
+      const target = peristiwa.target;
+      if (target instanceof Node && el.sidebar.contains(target)) return;
+      if (el.tombolMenu && target instanceof Node && el.tombolMenu.contains(target)) return;
+      if (layarSempitAtauSentuh()) tutupSidebar(false);
+    });
 
     document.addEventListener('keydown', (peristiwa) => {
       if (peristiwa.key === 'Escape' && sidebarTerbuka()) {
@@ -2348,6 +2583,7 @@
       if (window.innerWidth >= 1024 && sidebarTerbuka()) {
         tutupSidebar(false);
       }
+      mintaUkuranPeta();
     });
   }
 
@@ -3385,7 +3621,10 @@
 
   async function muatDanRenderJenis(paksa) {
     const api = window.SIPohon;
-    if (!api || typeof api.muatJenisLengkapServer !== 'function') return;
+    if (!api || typeof api.muatJenisLengkapServer !== 'function') {
+      renderJenis();
+      return;
+    }
     if (!paksa && daftarJenisLengkap.length) {
       renderJenis();
       return;
@@ -3641,7 +3880,11 @@
 
   async function muatDanRenderJadwal(paksa) {
     const api = window.SIPohon;
-    if (!api) return;
+    if (!api) {
+      renderJadwal();
+      renderCatatan();
+      return;
+    }
     try {
       const tugas = [];
       if (paksa || !daftarJadwal.length) tugas.push(api.muatJadwalServer());
@@ -3669,6 +3912,9 @@
           </td></tr>`;
         const t = document.getElementById('tombol-coba-jadwal');
         if (t) t.addEventListener('click', () => muatDanRenderJadwal(true));
+      }
+      if (el.isiTabelCatatan) {
+        el.isiTabelCatatan.querySelectorAll('[data-skeleton]').forEach((node) => node.remove());
       }
     }
   }
@@ -3972,6 +4218,7 @@
     pasangDaftarLaporan();
     pasangArsip();
     pasangNavigasi();
+    mintaUkuranPeta();
     pasangKelolaPohon();
     pasangTabelPohon();
     pasangJenis();

@@ -18,82 +18,76 @@
 
   <!-- Isi dashboard disembunyikan sampai sesi petugas selesai dicek. -->
   <div class="tata-letak-dasbor" id="tata-letak-dasbor" hidden>
-    <aside class="sidebar" id="sidebar-dasbor" aria-label="Navigasi dashboard">
-      <a class="sidebar-merek" href="index.html" aria-label="Buka halaman publik Sistem Informasi Pohon Perkotaan">
-        <img class="logo-dlh" src="assets/DLHLog.png" alt="Logo DLH" width="38" height="38">
-        <span class="sidebar-merek-teks">
-          <span class="sidebar-judul">Sistem Informasi Pohon</span>
-          <span class="sidebar-sub">Dashboard DLH</span>
-        </span>
+    <aside class="sidebar sidebar-rel" id="sidebar-dasbor" aria-label="Navigasi dashboard">
+      <a class="rel-logo" href="dashboard.html" aria-label="Ke halaman Dashboard" title="Dashboard">
+        <img class="logo-dlh" src="assets/DLHLog.png" alt="Logo DLH" width="40" height="40">
       </a>
 
-      <nav class="sidebar-nav" aria-label="Menu utama">
-        <button class="menu-dasbor aktif" type="button" data-tampilan="dashboard" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect>
-            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect>
-            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect>
-            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect>
-          </svg>
-          <span>Dashboard</span>
-        </button>
-        <button class="menu-dasbor" type="button" data-tampilan="data-pohon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect>
-            <path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10"></path>
-          </svg>
-          <span>Data Pohon</span>
-        </button>
-        <button class="menu-dasbor" type="button" data-tampilan="jenis-pohon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M12 20V9"></path>
-            <path d="M12 14c-2.8 0-5-1.8-5-4.2C7 7 9 5 12 4c3 1 5 3 5 5.8 0 2.4-2.2 4.2-5 4.2Z"></path>
-            <path d="M8 20h8"></path>
-          </svg>
-          <span>Jenis Pohon</span>
-        </button>
-        <button class="menu-dasbor" type="button" data-tampilan="laporan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M6 3.5h8.5L19 8v12.5H6z"></path>
-            <path d="M14 3.5V8h5M9 12.5h6M9 16.5h4"></path>
-          </svg>
-          <span>Daftar Laporan Warga</span>
-          <span class="lencana-menu" id="lencana-laporan" hidden></span>
-        </button>
-        <button class="menu-dasbor" type="button" data-tampilan="jadwal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect>
-            <path d="M8 3v4M16 3v4M3.5 9.5h17M8 13.5h2M14 13.5h2M8 17h2M14 17h2"></path>
-          </svg>
-          <span>Jadwal Pemeliharaan</span>
-        </button>
-        <button class="menu-dasbor" type="button" data-tampilan="pengaturan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="12" r="3.2"></circle>
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.62.7 1 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"></path>
-          </svg>
-          <span>Pengaturan</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-kaki">
-        <p class="sidebar-catatan">Dinas Lingkungan Hidup<br>Kota Yogyakarta</p>
-        <a class="tombol tombol-sekunder tombol-kecil tombol-blok" href="taman.html" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" width="16" height="16">
-            <path d="M13 5h6v6"></path>
-            <path d="M19 5 10 14"></path>
-            <path d="M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"></path>
-          </svg>
-          <span>Lihat Tampilan Publik</span>
-        </a>
-        <button class="tombol-reset-data" id="tombol-reset-data" type="button" hidden style="margin-top:8px">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M4 5v5h5"></path>
-            <path d="M5.5 14a7 7 0 1 0 1.2-7.5L4 10"></path>
-          </svg>
-          Reset data demo
-        </button>
+      <div class="pil-wrap" id="pil-bungkus">
+        <nav class="pil-nav" id="pil-dasbor" aria-label="Menu utama">
+          <button class="rail-item menu-dasbor aktif" type="button" data-tampilan="dashboard" aria-current="page" aria-label="Dashboard" title="Dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+              <rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+              <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+              <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span class="rail-label">Dashboard</span>
+          </button>
+          <button class="rail-item menu-dasbor" type="button" data-tampilan="data-pohon" aria-label="Data Pohon" title="Data Pohon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect>
+              <path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10"></path>
+            </svg>
+            <span class="rail-label">Data Pohon</span>
+          </button>
+          <button class="rail-item menu-dasbor" type="button" data-tampilan="jenis-pohon" aria-label="Jenis Pohon" title="Jenis Pohon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M12 20V9"></path>
+              <path d="M12 14c-2.8 0-5-1.8-5-4.2C7 7 9 5 12 4c3 1 5 3 5 5.8 0 2.4-2.2 4.2-5 4.2Z"></path>
+              <path d="M8 20h8"></path>
+            </svg>
+            <span class="rail-label">Jenis Pohon</span>
+          </button>
+          <button class="rail-item menu-dasbor" type="button" data-tampilan="laporan" aria-label="Daftar Laporan Warga" title="Daftar Laporan Warga">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M6 3.5h8.5L19 8v12.5H6z"></path>
+              <path d="M14 3.5V8h5M9 12.5h6M9 16.5h4"></path>
+            </svg>
+            <span class="rail-label">Daftar Laporan Warga</span>
+            <span class="lencana-menu" id="lencana-laporan" aria-hidden="true" hidden></span>
+          </button>
+          <button class="rail-item menu-dasbor" type="button" data-tampilan="jadwal" aria-label="Jadwal Pemeliharaan" title="Jadwal Pemeliharaan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect>
+              <path d="M8 3v4M16 3v4M3.5 9.5h17M8 13.5h2M14 13.5h2M8 17h2M14 17h2"></path>
+            </svg>
+            <span class="rail-label">Jadwal Pemeliharaan</span>
+          </button>
+          <a class="rail-item rail-tautan" href="taman.html" target="_blank" rel="noopener" aria-label="Lihat Tampilan Publik (tab baru)" title="Lihat Tampilan Publik">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M13 5h6v6"></path>
+              <path d="M19 5 10 14"></path>
+              <path d="M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"></path>
+            </svg>
+            <span class="rail-label">Lihat Tampilan Publik</span>
+          </a>
+          <button class="rail-item menu-dasbor menu-segera" type="button" data-tampilan="pengaturan" aria-label="Pengaturan — Segera hadir" title="Pengaturan — Segera hadir">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="3.2"></circle>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.62.7 1 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"></path>
+            </svg>
+            <span class="rail-label">Pengaturan</span>
+          </button>
+        </nav>
       </div>
+
+      <button class="rail-keluar" id="tombol-keluar" type="button" aria-label="Keluar dari dashboard" title="Keluar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M10 4.5H6.5A2.5 2.5 0 0 0 4 7v10a2.5 2.5 0 0 0 2.5 2.5H10"></path>
+          <path d="M14 8.5 17.5 12 14 15.5M17.5 12H9"></path>
+        </svg>
+      </button>
     </aside>
 
     <div class="konten-dasbor">
@@ -126,17 +120,9 @@
           <img class="profile" src="assets/Profile.jpg" alt="Profile" width="38" height="38">
           <span class="profil-teks">
             <span class="profil-nama" id="profil-email"></span>
-            <span class="profil-zona">Zone 1 - Taman Denggung</span>
+            <span class="profil-zona">Zone 1 - Taman D</span>
           </span>
         </div>
-
-        <button class="tombol tombol-sekunder tombol-kecil" id="tombol-keluar" type="button" aria-label="Keluar dari dashboard">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M10 4.5H6.5A2.5 2.5 0 0 0 4 7v10a2.5 2.5 0 0 0 2.5 2.5H10"></path>
-            <path d="M14 8.5 17.5 12 14 15.5M17.5 12H9"></path>
-          </svg>
-          Keluar
-        </button>
       </header>
 
       <main class="isi-dasbor" id="isi-dasbor">
@@ -153,7 +139,7 @@
           <div class="kepala-dasbor">
             <div>
               <p class="eyebrow-dasbor">Dashboard</p>
-              <h1 class="judul-dasbor" id="judul-dasbor">Kawasan Taman Denggung</h1>
+              <h1 class="judul-dasbor" id="judul-dasbor">Kawasan Taman Kota D</h1>
               <p class="sub-dasbor">Pantau kondisi pohon, lokasi, dan laporan warga.</p>
             </div>
           </div>
@@ -196,10 +182,12 @@
             </article>
 
             <article class="kartu-metrik metrik-total" data-konten-metrik hidden>
-              <span class="ikon-metrik" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M12 3 6 11h3l-2 4h10l-2-4h3L12 3Z"></path>
-                  <path d="M12 15v6M9 21h6"></path>
+              <span class="ikon-metrik">
+                <svg viewBox="0 0 48 48" role="img" aria-label="Pohon" focusable="false">
+                  <path d="M24 44V28" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round" fill="none"/>
+                  <circle cx="17" cy="22" r="8" fill="#7BB661"/>
+                  <circle cx="31" cy="22" r="8" fill="#7BB661"/>
+                  <circle cx="24" cy="14" r="9" fill="#2D5A27"/>
                 </svg>
               </span>
               <div>
@@ -210,10 +198,10 @@
             </article>
 
             <article class="kartu-metrik metrik-aman" data-konten-metrik hidden>
-              <span class="ikon-metrik" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M12 3.5 5 6.2v5.4c0 4.3 2.9 7.4 7 8.9 4.1-1.5 7-4.6 7-8.9V6.2L12 3.5Z"></path>
-                  <path d="m9 12 2.2 2.2L15.5 10"></path>
+              <span class="ikon-metrik">
+                <svg viewBox="0 0 48 48" role="img" aria-label="Perisai aman" focusable="false">
+                  <path d="M24 5 8 11v11c0 10 7 17 16 21 9-4 16-11 16-21V11L24 5Z" fill="#7BB661"/>
+                  <path d="m16 24 6 6 11-12" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 </svg>
               </span>
               <div>
@@ -224,10 +212,11 @@
             </article>
 
             <article class="kartu-metrik metrik-perhatian" data-konten-metrik hidden>
-              <span class="ikon-metrik" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M12 4 3.5 19.5h17L12 4Z"></path>
-                  <path d="M12 9.5v4.5M12 17h.01"></path>
+              <span class="ikon-metrik">
+                <svg viewBox="0 0 48 48" role="img" aria-label="Peringatan" focusable="false">
+                  <path d="M24 6 3.5 41h41L24 6Z" fill="#F2B84B" stroke="#F2B84B" stroke-width="4" stroke-linejoin="round"/>
+                  <path d="M24 19v11" stroke="#7A4B00" stroke-width="3.6" stroke-linecap="round"/>
+                  <circle cx="24" cy="35" r="2.2" fill="#7A4B00"/>
                 </svg>
               </span>
               <div>
@@ -238,10 +227,10 @@
             </article>
 
             <article class="kartu-metrik metrik-laporan" data-konten-metrik hidden>
-              <span class="ikon-metrik" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M4 5.5h16v13H4z"></path>
-                  <path d="m4 7 8 5.5L20 7"></path>
+              <span class="ikon-metrik">
+                <svg viewBox="0 0 48 48" role="img" aria-label="Surat laporan" focusable="false">
+                  <rect x="6" y="11" width="36" height="26" rx="5" fill="#5B9BD5"/>
+                  <path d="m8 15 16 12 16-12" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 </svg>
               </span>
               <div>
@@ -256,7 +245,7 @@
             <section class="kartu kartu-peta" aria-labelledby="judul-peta">
               <div class="kepala-kartu">
                 <div>
-                  <h2 class="judul-kartu" id="judul-peta">Peta Lokasi Pohon - Kawasan Taman Denggung</h2>
+                  <h2 class="judul-kartu" id="judul-peta">Peta Lokasi Pohon - Kawasan Taman Kota D</h2>
                   <p class="sub-kartu">Klik pin untuk melihat detail pohon, atau cari ID untuk menyorotnya.</p>
                 </div>
                 <span class="penanda-jumlah" id="jumlah-pin">0 pohon</span>
@@ -278,7 +267,7 @@
               </div>
 
               <div class="bingkai-peta">
-                <div class="peta-leaflet" id="peta-pohon" role="group" aria-label="Peta lokasi pohon di Kawasan Taman Denggung"></div>
+                <div class="peta-leaflet" id="peta-pohon" role="group" aria-label="Peta lokasi pohon di Kawasan Taman Kota D"></div>
                 <div class="skeleton skeleton-peta" aria-hidden="true" data-skeleton></div>
               </div>
             </section>
@@ -470,7 +459,14 @@
                     <th scope="col" class="kolom-aksi">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="isi-tabel-jenis"></tbody>
+                <tbody id="isi-tabel-jenis">
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                </tbody>
               </table>
             </div>
           </section>
@@ -583,7 +579,14 @@
                     <th scope="col" class="kolom-aksi">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="isi-tabel-jadwal"></tbody>
+                <tbody id="isi-tabel-jadwal">
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="6"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                </tbody>
               </table>
             </div>
           </section>
@@ -691,7 +694,11 @@
                     <th scope="col" class="kolom-aksi">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="isi-tabel-catatan"></tbody>
+                <tbody id="isi-tabel-catatan">
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                  <tr class="baris-kerangka" data-skeleton aria-hidden="true"><td colspan="7"><div class="skeleton skeleton-tabel-baris"></div></td></tr>
+                </tbody>
               </table>
             </div>
           </section>

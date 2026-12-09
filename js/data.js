@@ -5,7 +5,7 @@
   // Naikkan versi ini setiap struktur/isi data awal berubah agar data lama
   // di localStorage otomatis diganti dengan data dari data.js.
   const DATA_VERSION = 3;
-  const NAMA_TAMAN = 'Taman Denggung';
+  const NAMA_TAMAN = 'Taman Kota D';
 
   const STATUS = Object.freeze({
     AMAN: 'aman',
