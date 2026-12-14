@@ -1,8 +1,3 @@
-/* ==========================================================================
-   style.css — gaya bersama Sistem Informasi Pohon Perkotaan Yogyakarta
-   Token warna mengikuti SPEC. Font Plus Jakarta Sans dimuat lewat <link>
-   Google Fonts di setiap halaman, dengan fallback system-ui.
-   ========================================================================== */
 
 :root {
   --hijau-sage: #2D5A27;
@@ -26,6 +21,7 @@
   --merah: #9B1C1C;
   --merah-bg: #FDE8E6;
   --hijau-muda: #E3F1E0;
+  --latar-sidebar: #f8f8f8;
 
   --pin-aman: #2D5A27;
   --pin-perhatian: #B7791F;
@@ -41,10 +37,7 @@
   --lebar-publik: 720px;
   --lebar-dashboard: 1280px;
 }
-
-/* --------------------------------------------------------------------------
-   Reset dan dasar
-   -------------------------------------------------------------------------- */
+/* ---Reset dan dasar--- */
 
 *,
 *::before,
@@ -136,9 +129,7 @@ button {
   outline-color: var(--putih);
 }
 
-/* --------------------------------------------------------------------------
-   Kerangka halaman
-   -------------------------------------------------------------------------- */
+/* ---Kerangka halaman--- */
 
 .halaman {
   display: flex;
@@ -175,9 +166,7 @@ button {
   }
 }
 
-/* --------------------------------------------------------------------------
-   Kepala halaman publik dan kaki halaman
-   -------------------------------------------------------------------------- */
+/* ---Kepala halaman publik dan kaki halaman--- */
 
 .kepala-publik {
   background: var(--hijau-hutan);
@@ -259,9 +248,7 @@ button {
   margin: 0;
 }
 
-/* --------------------------------------------------------------------------
-   Kartu
-   -------------------------------------------------------------------------- */
+/*---------Kartu--------- */
 
 .kartu {
   background: var(--putih);
@@ -293,9 +280,7 @@ button {
   .kartu-kepala { padding: 24px 24px 0; }
 }
 
-/* --------------------------------------------------------------------------
-   Badge status
-   -------------------------------------------------------------------------- */
+/* ------Badge status------ */
 
 .badge {
   display: inline-flex;
@@ -349,9 +334,7 @@ button {
   background: #F2F4F7;
 }
 
-/* --------------------------------------------------------------------------
-   Tombol
-   -------------------------------------------------------------------------- */
+/* -------Tombol------- */
 
 .tombol {
   display: inline-flex;
@@ -435,9 +418,7 @@ button {
   }
 }
 
-/* --------------------------------------------------------------------------
-   Formulir
-   -------------------------------------------------------------------------- */
+/* --------Formulir-------- */
 
 .form-grup {
   margin-bottom: 18px;
@@ -560,9 +541,7 @@ button {
   font-weight: 700;
 }
 
-/* --------------------------------------------------------------------------
-   Unggah dan pratinjau foto
-   -------------------------------------------------------------------------- */
+/* -------Unggah dan pratinjau foto-------- */
 
 .kotak-unggah {
   padding: 16px;
@@ -600,9 +579,7 @@ button {
   }
 }
 
-/* --------------------------------------------------------------------------
-   Accordion (memakai elemen <details> agar aksesibel)
-   -------------------------------------------------------------------------- */
+/* --------Accordion (memakai elemen <details> agar aksesibel)------- */
 
 .akordeon {
   overflow: hidden;
@@ -677,9 +654,7 @@ button {
   font-size: 13px;
 }
 
-/* --------------------------------------------------------------------------
-   Animasi masuk dan skeleton pemuatan
-   -------------------------------------------------------------------------- */
+/* Animasi masuk dan skeleton pemuatan */
 
 @keyframes sipohon-masuk {
   from { opacity: 0; transform: translateY(8px); }
@@ -781,9 +756,7 @@ button {
 .skeleton-hasil-deskripsi { width: 100%; height: 46px; margin-bottom: 16px; }
 .skeleton-progres { height: 96px; }
 
-/* --------------------------------------------------------------------------
-   Utilitas
-   -------------------------------------------------------------------------- */
+/* Utilitas */
 
 .tumpuk > * + * {
   margin-top: 12px;
@@ -855,9 +828,7 @@ button {
   }
 }
 
-/* --------------------------------------------------------------------------
-   Halaman publik: identitas pohon, statistik, riwayat, laporan
-   -------------------------------------------------------------------------- */
+/* Halaman publik: identitas pohon, statistik, riwayat, laporan */
 
 .lewati-ke-konten {
   position: absolute;
@@ -906,8 +877,7 @@ button {
 .kartu-pohon {
   position: relative;
   z-index: 1;
-  /* Tajuk foto boleh menonjol melewati tepi atas kartu. */
-  overflow: visible;
+  overflow: visible;   /* Tajuk foto boleh menonjol melewati tepi atas kartu. */
 }
 
 .kepala-pohon {
@@ -964,7 +934,6 @@ button {
   flex: 0 0 auto;
   align-self: flex-end;
   width: clamp(120px, calc(38% + 15px), 180px);
-  /* 24px tajuk melewati tepi kartu + 20px padding atas kepala kartu. */
   margin: -44px 0 0;
   pointer-events: none;
 }
@@ -1007,7 +976,6 @@ img.foto-pohon-gambar {
   position: absolute;
   right: 20px;
   bottom: -17px;
-  /* Lebar mengikuti kolom foto: 38% lebar isi kepala + 15px. */
   width: clamp(120px, calc((100% - 40px) * 0.38 + 15px), 180px);
   margin: 0;
   color: var(--teks-redup);
@@ -1215,10 +1183,10 @@ img.foto-pohon-gambar {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 10px;
-  border-radius: 18px;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 15px;
+  border-radius: 20px;
 }
 
 .ikon-stat svg {
@@ -1935,7 +1903,7 @@ img.foto-pohon-gambar {
   }
 }
 
-/* --------------- Halaman papan kawasan ---------------- */
+/* --- Halaman papan kawasan --- */
 
 .kartu-taman {
   padding: 22px 20px;
@@ -2158,7 +2126,7 @@ img.foto-pohon-gambar {
   }
 }
 
-/* ----------------- Penanda melayang saat bagian asli keluar dari layar ---------------------- */
+/* --- Penanda melayang saat bagian asli keluar dari layar --- */
 
 .penanda-melayang {
   position: fixed;
@@ -2295,94 +2263,124 @@ img.foto-pohon-gambar {
   }
 }
 
-/* ---------- Dashboard DLH ------------- */
+/* --- Dashboard DLH --- */
 
 .tata-letak-dasbor {
-  --rel-lebar: 56px;
+  --rel-lebar: 60px;
   --rel-tepi: 16px;
   --rel-jarak: 8px;
   --rel-ruang: calc(var(--rel-tepi) + var(--rel-lebar) + var(--rel-jarak));
-  --rel-ekspansi: 240px;
+  --rel-ekspansi: 270px;
   display: grid;
   grid-template-columns: var(--rel-ruang) minmax(0, 1fr);
   min-height: 100vh;
 }
 
-/* Sidebar */
-
 .sidebar {
   position: fixed;
-  top: 0;
-  left: 0;
+  top: var(--rel-tepi);
+  left: var(--rel-tepi);
   z-index: 50;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  width: var(--rel-ruang);
-  height: 100vh;
-  height: 100dvh;
-  padding: var(--rel-tepi) 0 var(--rel-tepi) var(--rel-tepi);
-  overflow: visible;
-  background: transparent;
-  pointer-events: none;
+  align-items: stretch;
+  width: var(--rel-lebar);
+  max-height: calc(100vh - (var(--rel-tepi) * 2));
+  max-height: calc(100dvh - (var(--rel-tepi) * 2));
+  padding: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 30px;
+  background: var(--latar-sidebar);
+  box-shadow: 0 12px 34px rgba(27, 59, 26, 0.14);
+  transition:
+    width 240ms ease,
+    border-radius 240ms ease,
+    box-shadow 240ms ease;
 }
 
-.sidebar > * {
-  pointer-events: auto;
+.sidebar::-webkit-scrollbar {
+  display: none;
 }
 
+.sidebar.terbuka {
+  z-index: 60;
+  width: var(--rel-ekspansi);
+  border-radius: 20px;
+  box-shadow: 0 18px 46px rgba(27, 59, 26, 0.2);
+}
+
+/* Baris logo */
 .rel-logo {
-  display: inline-flex;
+  display: flex;
   flex: 0 0 auto;
   align-items: center;
-  justify-content: center;
-  width: var(--rel-lebar);
-  height: var(--rel-lebar);
-  border-radius: 50%;
-  background: #EEF0F2;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 4px;
+  border-radius: 12px;
   color: var(--hijau-hutan);
   text-decoration: none;
-  box-shadow: 0 8px 24px rgba(27, 59, 26, 0.1);
   transition: background-color 160ms ease;
 }
 
 .rel-logo .logo-dlh {
-  width: 40px;
-  height: 40px;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
+  transition: transform 240ms ease;
 }
 
-/* Pembungkus memberi posisi tengah vertikal; pada layar pendek diatur via media query. */
-.pil-wrap {
+.sidebar.terbuka .rel-logo .logo-dlh {
+  transform: translateX(3px) scale(1.1);
+}
+
+.rel-merek {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: 0;
-  margin: 12px 0;
+  min-width: 0;
+  line-height: 1.15;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition:
+    opacity 180ms ease 50ms,
+    transform 240ms ease 50ms;
+}
+
+.sidebar.terbuka .rel-merek {
+  opacity: 1;
+  transform: none;
+}
+
+.rel-merek b {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.rel-merek span {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #6B7280;
+}
+
+/* Daftar menu, diapit dua garis pemisah */
+.pil-wrap {
+  flex: 0 0 auto;
+  margin: 6px 0;
+  padding: 6px 0;
+  border-top: 1px solid #DCE0DD;
+  border-bottom: 1px solid #DCE0DD;
 }
 
 .pil-nav {
   display: flex;
-  flex: 0 0 auto;
   flex-direction: column;
-  align-items: stretch;
   gap: 4px;
-  width: var(--rel-lebar);
-  padding: 6px;
-  overflow: visible;
-  border-radius: 999px;
-  background: #EEF0F2;
-  box-shadow: 0 12px 34px rgba(27, 59, 26, 0.14);
-  transition: width 200ms ease;
-}
-
-.sidebar.terbuka .pil-nav {
-  width: var(--rel-ekspansi);
-  border-radius: 14px;
-  box-shadow: 0 18px 46px rgba(27, 59, 26, 0.2);
 }
 
 .rail-item {
@@ -2445,9 +2443,11 @@ img.foto-pohon-gambar {
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
+  transform: translateX(-8px);
   transition:
     max-width 200ms ease,
     opacity 140ms ease,
+    transform 220ms ease,
     visibility 0s linear 200ms;
 }
 
@@ -2455,11 +2455,21 @@ img.foto-pohon-gambar {
   max-width: 180px;
   opacity: 1;
   visibility: visible;
+  transform: none;
   transition:
     max-width 200ms ease,
     opacity 140ms ease 60ms,
+    transform 220ms ease 60ms,
     visibility 0s linear 0s;
 }
+
+/* Label muncul berurutan dari atas ke bawah */
+.sidebar.terbuka .pil-nav > :nth-child(2) .rail-label { transition-delay: 0s, 90ms, 90ms, 0s; }
+.sidebar.terbuka .pil-nav > :nth-child(3) .rail-label { transition-delay: 0s, 120ms, 120ms, 0s; }
+.sidebar.terbuka .pil-nav > :nth-child(4) .rail-label { transition-delay: 0s, 150ms, 150ms, 0s; }
+.sidebar.terbuka .pil-nav > :nth-child(5) .rail-label { transition-delay: 0s, 180ms, 180ms, 0s; }
+.sidebar.terbuka .pil-nav > :nth-child(6) .rail-label { transition-delay: 0s, 210ms, 210ms, 0s; }
+.sidebar.terbuka .pil-nav > :nth-child(7) .rail-label { transition-delay: 0s, 240ms, 240ms, 0s; }
 
 .rail-item.menu-segera {
   opacity: 0.5;
@@ -2480,30 +2490,28 @@ img.foto-pohon-gambar {
   color: transparent;
   font-size: 0;
   line-height: 0;
-  box-shadow: 0 0 0 2px #EEF0F2;
+  box-shadow: 0 0 0 2px var(--latar-sidebar);
 }
 
+/* Baris keluar, di bawah oval */
 .rail-keluar {
-  display: inline-flex;
+  display: flex;
   flex: 0 0 auto;
   align-items: center;
-  justify-content: flex-start;
   gap: 12px;
-  width: var(--rel-lebar);
-  height: var(--rel-lebar);
+  width: 100%;
+  height: 44px;
   min-height: 44px;
-  padding: 0 16px;
-  overflow: visible;
+  padding: 0 10px;
   border: 0;
-  border-radius: 50%;
-  background: #EEF0F2;
+  border-radius: 10px;
+  margin-top: 30px;
+  background: transparent;
   color: var(--hijau-hutan);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(27, 59, 26, 0.1);
   transition:
-    width 200ms ease,
     background-color 160ms ease,
     color 160ms ease;
 }
@@ -2512,6 +2520,15 @@ img.foto-pohon-gambar {
   flex: 0 0 auto;
   width: 24px;
   height: 24px;
+  transition: transform 240ms ease;
+}
+
+.sidebar.terbuka .rail-keluar svg {
+  transform: translateX(3px);
+}
+
+.rail-keluar .rail-label {
+  color: #9B1C1C;
 }
 
 @media (hover: hover) {
@@ -2529,35 +2546,24 @@ img.foto-pohon-gambar {
 
   .rel-logo:hover,
   .rail-keluar:hover {
-    background: var(--hijau-muda);
+    background: #E2E6E3;
   }
 }
 
-@media (max-height: 559px) {
-  .pil-wrap {
-    flex: 1 1 auto;
-    justify-content: flex-start;
-    margin-top: 12px;
-    margin-bottom: 12px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-
-  .pil-wrap::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sidebar.terbuka .pil-wrap {
-    overflow: visible;
+/* Layar kecil: oval lebih dekat ke tepi */
+@media (max-width: 720px) {
+  .tata-letak-dasbor {
+    --rel-tepi: 6px;
+    --rel-jarak: 6px;
   }
 }
 
+/* Lapisan penangkap ketukan di luar oval (tidak menggelapkan layar) */
 .lapisan-sidebar {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(17, 24, 17, 0.45);
+  background: transparent;
 }
 
 .kunci-gulir {
@@ -4362,9 +4368,7 @@ img.foto-pohon-gambar {
   height: var(--tinggi-peta);
 }
 
-/* --------------------------------------------------------------------------
-   Halaman login: kartu kecil dan terpusat
-   -------------------------------------------------------------------------- */
+/* ---Halaman login: kartu kecil dan terpusat--- */
 
 .halaman-login .halaman-isi {
   display: grid;
@@ -4401,9 +4405,7 @@ img.foto-pohon-gambar {
   .halaman-login .kartu-isi { padding: 20px; }
 }
 
-/* --------------------------------------------------------------------------
-   Dashboard: pemuatan dari Supabase dan aksi yang sementara dinonaktifkan
-   -------------------------------------------------------------------------- */
+/* ---Dashboard: pemuatan dari Supabase dan aksi yang sementara dinonaktifkan--- */
 
 .halaman-dashboard .tombol-reset-data[hidden],
 .halaman-dashboard .pemuatan-dasbor[hidden],
@@ -4613,13 +4615,20 @@ img.foto-pohon-gambar {
 
 
 @media (prefers-reduced-motion: reduce) {
-  .pil-nav,
+  .sidebar,
+  .rel-merek,
+  .rel-logo,
+  .rel-logo .logo-dlh,
   .rail-keluar,
+  .rail-keluar svg,
   .rail-label,
   .rail-item,
-  .rail-item::before,
-  .rel-logo {
+  .rail-item::before {
     transition: none !important;
   }
 }
 
+/* Sidebar kini satu oval; ikon tiga garis tidak dipakai lagi (elemen dibiarkan agar JS tidak error). */
+.tombol-menu-dasbor {
+  display: none !important;
+}

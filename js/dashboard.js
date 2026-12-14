@@ -2505,7 +2505,19 @@
       }, true);
     }
 
-    const areaInteraktif = [el.pil, el.tombolKeluar].filter(Boolean);
+    // Logo kini bagian dari oval: di layar sentuh ketukan pertama membuka oval lebih dulu.
+    const tautanLogo = el.sidebar ? el.sidebar.querySelector('.rel-logo') : null;
+    if (tautanLogo) {
+      tautanLogo.addEventListener('click', (peristiwa) => {
+        if (peristiwa.detail !== 0 && layarSempitAtauSentuh() && !sidebarTerbuka()) {
+          peristiwa.preventDefault();
+          bukaSidebar();
+        }
+      });
+    }
+
+    // Seluruh oval (logo, menu, keluar) menjadi satu area hover.
+    const areaInteraktif = [el.sidebar].filter(Boolean);
     areaInteraktif.forEach((area) => {
       area.addEventListener('pointerenter', (peristiwa) => {
         if (peristiwa.pointerType !== 'touch') bukaSidebar();
@@ -2527,6 +2539,9 @@
           return;
         }
         if (el.pil && el.pil.contains(peristiwa.target) && inputKeyboardTerakhir) {
+          bukaSidebar();
+        }
+        if (peristiwa.target instanceof Element && peristiwa.target.closest('.rel-logo') && inputKeyboardTerakhir) {
           bukaSidebar();
         }
       });
