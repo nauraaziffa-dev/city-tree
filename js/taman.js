@@ -362,89 +362,12 @@
     }
   }
 
-  function pasangDialogScan() {
-    const dialog = document.getElementById('dialog-scan');
-    const tombolScan = document.getElementById('tombol-scan');
-    const formScan = document.getElementById('form-scan');
-    const inputScan = document.getElementById('input-scan');
-    const errorScan = document.getElementById('error-scan');
-    const tombolBatal = document.getElementById('tombol-batal-scan');
-    if (!dialog || !tombolScan || !formScan || !inputScan || !errorScan || !tombolBatal) return;
-
-    function tampilkanErrorScan(pesan) {
-      errorScan.textContent = pesan;
-      errorScan.hidden = false;
-    }
-
-    function cariPohon(kode) {
-      return daftarPohonSaatIni.find((pohon) => pohon.id === kode) || null;
-    }
-
-    function bukaKode(nilai) {
-      const kode = normalisasiKode(nilai);
-      if (!kode) {
-        tampilkanErrorScan('Masukkan kode pohon terlebih dahulu.');
-        inputScan.focus();
-        return false;
-      }
-      const pohon = cariPohon(kode);
-      if (!pohon) {
-        tampilkanErrorScan('Kode ' + kode + ' tidak ditemukan. Periksa kembali kode pada papan kawasan.');
-        inputScan.focus();
-        return false;
-      }
-      window.location.href = 'index.html?id=' + encodeURIComponent(pohon.id);
-      return true;
-    }
-
-    tombolScan.addEventListener('click', () => {
-      errorScan.hidden = true;
-      errorScan.textContent = '';
-      inputScan.value = '';
-
-      if (typeof dialog.showModal === 'function') {
-        dialog.showModal();
-        window.setTimeout(() => inputScan.focus(), 30);
-        return;
-      }
-
-      const kode = window.prompt('Masukkan kode pohon (contoh: PH-YOG-042):');
-      if (kode === null) return;
-      const normal = normalisasiKode(kode);
-      const pohon = cariPohon(normal);
-      if (!pohon) {
-        window.alert('Kode pohon tidak ditemukan.');
-        return;
-      }
-      window.location.href = 'index.html?id=' + encodeURIComponent(pohon.id);
-    });
-
-    formScan.addEventListener('submit', (peristiwa) => {
-      peristiwa.preventDefault();
-      bukaKode(inputScan.value);
-    });
-
-    inputScan.addEventListener('input', () => {
-      errorScan.hidden = true;
-      errorScan.textContent = '';
-    });
-
-    tombolBatal.addEventListener('click', () => {
-      if (typeof dialog.close === 'function') dialog.close();
-    });
-
-    dialog.addEventListener('click', (peristiwa) => {
-      if (peristiwa.target === dialog) dialog.close();
-    });
-  }
-
   function mulai() {
     if (!window.SIPohon || typeof window.SIPohon.muatDaftarPohonServer !== 'function') {
       tampilkanError('Data kawasan belum bisa dimuat. Muat ulang halaman ini.');
       return;
     }
-
-    pasangDialogScan();
+    
     muatKawasan();
   }
 
