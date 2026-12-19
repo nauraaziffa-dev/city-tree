@@ -1,8 +1,8 @@
 -- =====================================================================
--- PEMBARUAN 1 untuk supabase-skema.sql
+-- PEMBARUAN 1 untuk 01-skema.sql
 -- Isi: catatan hasil, status duplikat/tidak valid, batas laporan per pohon,
 --      riwayat pohon otomatis saat laporan Selesai, entri manual petugas.
--- Cara pakai: JALANKAN SETELAH supabase-skema.sql.
+-- Cara pakai: JALANKAN SETELAH 01-skema.sql.
 --   Supabase > SQL Editor > New query > tempel semua > Run
 -- Aman dijalankan ulang. Tidak menghapus data yang sudah ada.
 -- =====================================================================

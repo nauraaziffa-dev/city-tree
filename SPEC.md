@@ -1,108 +1,147 @@
-# SPEC: Sistem Informasi Pohon Perkotaan Yogyakarta
+# SPEC: Urban Tree Management System (Sistem Informasi Pohon Perkotaan)
 
-Prototipe web interaktif untuk proyek Smart City, Dinas Lingkungan Hidup (DLH) Kota Yogyakarta.
-Teknologi: HTML + CSS + JavaScript murni (vanilla), tanpa framework dan tanpa backend.
-Semua teks tampilan berbahasa Indonesia. Data tersimpan di `localStorage` browser.
+Spesifikasi teknis aplikasi sesuai kondisi saat ini. Untuk ringkasan dan cara menjalankan, lihat `README.md`.
 
-## 1. Struktur folder
+## 1. Tujuan dan lingkup
 
-- `index.html` : halaman publik (info satu pohon + lapor anonim)
-- `taman.html` : halaman daftar pohon kawasan (hasil scan papan taman)
-- `dashboard.html` : dashboard petugas DLH
-- `css/style.css` : gaya bersama
-- `js/data.js` : data contoh, aturan data, dan penyimpanan `localStorage` (objek global `window.SIPohon`)
-- `js/publik.js`, `js/taman.js`, `js/dashboard.js` : logika tiap halaman
-- `assets/DLHLog.png` : logo DLH (ganti file ini untuk mengganti logo di semua halaman)
-- `assets/Profile.jpg` : foto profil petugas di dashboard (ditampilkan bulat)
-- `SPEC.md`, `README.md`
+Prototipe web untuk mendata pohon di ruang kota. Warga memindai QR di pohon atau papan taman, melihat info pohon, dan melapor kondisi pohon secara anonim. Petugas memantau pohon, memproses laporan, dan mengelola data lewat dashboard. Acuan konteks: Kota Yogyakarta (Smart City, Dinas Lingkungan Hidup).
 
-## 2. Data (js/data.js)
+- Kawasan contoh: **Taman Kota D**. Nama ini bersifat contoh dan tidak merujuk pada taman tertentu.
+- Seluruh data pohon, koordinat, laporan, dan riwayat adalah **data contoh**.
+- Semua teks tampilan berbahasa Indonesia.
+- Di luar lingkup: pembayaran, akun warga, notifikasi push, aplikasi mobile native.
 
-- Kawasan contoh: "Taman Malioboro". 13 pohon contoh: PH-YOG-001 s.d. PH-YOG-012 dan PH-YOG-042 (Mahoni, pohon utama).
-- Sebaran: sekitar 8 pohon bertipe `taman` (di dalam taman) dan 5 bertipe `jalan` (di jalan sekitar taman).
-- Field pohon: `id`, `nama`, `namaLatin`, `taman`, `x`, `y` (posisi pin dalam persen pada peta), `lokasiTipe` (`taman` | `jalan`), `usia`, `resapanAir {tingkat, liter}`, `jadwalPangkas`, `kesehatan` (0-100), `status`, `riwayat[]`.
-- Status pohon: `aman`, `perhatian`, `kritis`, `dikerjakan`.
-- Field laporan: `id`, `idPohon`, `deskripsi` (teks bebas), `foto` (wajib, data URL), `waktu`, `tahap` (1-5), `subTahap`, `tim`. Tidak ada field kategori.
-- Tim lapangan: Tim Pemangkasan A, Tim Pemangkasan B, Tim Survei & Perawatan.
-- Data awal dimuat dari `data.js` lalu disimpan di `localStorage`. `DATA_VERSION` dinaikkan setiap struktur atau isi data awal berubah, sehingga data lama otomatis diganti.
-- Tombol "Reset data demo" di dashboard mengembalikan data awal.
+## 2. Arsitektur
 
-## 3. Alur perawatan
+- **Frontend:** HTML, CSS, dan JavaScript murni (tanpa framework), dihosting di GitHub Pages (HTTPS).
+- **Backend:** Supabase: PostgreSQL dengan Row Level Security, fungsi database, Auth (email + password), dan Storage.
+- **Library eksternal yang diizinkan** (versi dipin, dimuat dari CDN): `supabase-js` 2.45.4, Leaflet 1.9.4, dan Google Fonts. Tidak ada library lain.
+- **Satu pintu data:** halaman mengakses data hanya lewat `window.SIPohon` (`js/data.js`). Pemetaan camelCase (kode) ke snake_case (database) dilakukan di sana, bukan di halaman.
+- Peran: `anon` (warga, tanpa login) dan `authenticated` (petugas).
 
-Tahap: 1 Laporan diterima, 2 Diverifikasi, 3 Ditugaskan, 4 Dikerjakan, 5 Selesai.
-- Tahap 3: petugas memilih tim lapangan.
-- Tahap 4: petugas memilih sub-tahap (Survei, Pengerjaan, Pemeriksaan akhir).
-- Tahap 5: laporan ditutup, status pohon kembali `aman`, riwayat pemeliharaan bertambah satu entri.
-- Halaman publik membaca data yang sama sehingga perubahan dari dashboard terlihat setelah halaman dimuat ulang.
+### Struktur folder
+```
+index.html, taman.html, cek.html, login.html, dashboard.html
+css/style.css
+js/supabase-config.js, data.js, publik.js, taman.js, cek.js, login.js, dashboard.js, progres.js
+assets/DLHLog.png, assets/Profile.jpg
+database/01 sampai 07 (*.sql)
+SPEC.md, README.md
+```
 
-## 4. Halaman publik (index.html?id=PH-YOG-042)
+## 3. Halaman
 
-Kode pohon diambil dari parameter `?id=`. Tanpa `?id=` atau kode tidak ada, tampil pesan ramah "Pohon tidak ditemukan" dengan tautan ke `taman.html` dan "Lihat contoh: PH-YOG-042".
+### 3.1 Halaman pohon (`index.html?id=KODE`)
+- Tanpa `?id=`: kartu sambutan (judul, teks "Scan QR pada pohon", tombol "Lihat daftar pohon" dan "Cek Laporan"), bukan pesan error.
+- Kode tidak ada: pesan "Pohon tidak ditemukan" dengan tautan ke `taman.html`.
+- Kartu pohon: kode, nama jenis, nama Latin, badge status (Sehat dan Aman, Perlu Perhatian, Kondisi Kritis, Sedang Dikerjakan), dan **foto jenis** di sisi kanan (siluet pohon sesuai bentuk tajuk bila foto belum ada) beserta kredit foto bila ada.
+- Penanda progres 5 bulatan (Laporan, Verifikasi, Ditugaskan, Dikerjakan, Selesai) bila ada laporan berjalan.
+- Grid statistik 2x2 beraksen ikon: estimasi usia, daya resapan air, jadwal pemangkasan (dengan "dalam N hari" atau "terlambat N hari"), dan tingkat kesehatan (warna mengikuti nilai).
+- Accordion: info jenis pohon (ciri, kegunaan, perawatan, asal), manfaat lingkungan, dan Riwayat Pemeliharaan. Penanda berupa panah: bawah saat tertutup, atas saat terbuka.
+- Form lapor anonim: teks bebas (wajib, 10-500 karakter, ada penghitung) dan foto **langsung dari kamera** (`getUserMedia`, kamera belakang lebih dulu; Jepret, Ulangi, Gunakan Foto). Foto diperkecil (sisi terpanjang maks 1280 px, JPEG) dan harus di bawah 1 MB. Cadangan `<input type="file" capture>` hanya muncul bila kamera tidak tersedia atau izin ditolak. Ada pengingat menghindari wajah dan pelat nomor.
+- Status form ditentukan oleh `status_form_lapor`: terbuka, atau diganti pesan "sedang ditangani" atau "sudah ada beberapa laporan menunggu".
+- Layar sukses: **satu Kode Laporan** (contoh `LP-K7M2QR-9XRTBM`), tombol Salin kode, Salin tautan (alamat lengkap `.../cek.html#kode=...`), dan Bagikan bila perangkat mendukung. Peringatan: kode tidak bisa dipulihkan dan siapa pun yang memegang kode bisa melihat status laporan.
+- Penanda oval melayang saat halaman digulir (kode, nama, dan status), bagian header tetap ikut tergulir.
+- Tombol "Cek Laporan" di bilah aksi. Footer: "Dinas Lingkungan Hidup Kota Yogyakarta - Smart Environment Initiative".
 
-Isi, dari atas:
-1. Header: logo + "Sistem Informasi Pohon Perkotaan", penanda "Kota Yogyakarta".
-2. Kartu pohon: ID, nama, nama Latin, badge status (hijau Sehat & Aman, kuning Perlu Perhatian, merah Kondisi Kritis, biru Sedang Dikerjakan). Jika ada laporan berjalan, di bawah nama tampil penanda progres 5 bulatan (Laporan, Verifikasi, Ditugaskan, Dikerjakan, Selesai) dengan teks tahap sekarang dan perkiraan selesai. Tanpa laporan berjalan, penanda tidak tampil.
-3. Grid statistik 2x2: Estimasi Usia, Daya Resapan Air, Jadwal Pemangkasan, Tingkat Kesehatan.
-4. Accordion: "Manfaat bagi mikro-iklim jalan" dan "Riwayat Pemeliharaan".
-5. Lapor anonim:
-   - Normal: kolom teks "Ceritakan masalah pada pohon ini" (wajib, 10-500 karakter, ada penghitung) dan tombol "Ambil Foto" (wajib).
-   - Foto harus diambil langsung dari kamera lewat `getUserMedia` (kamera belakang lebih dulu), dengan tombol Jepret, Foto Ulang, dan Pakai Foto Ini. Foto diperkecil (lebar maks 1280 px, JPEG kualitas 0,7). Jika kamera tidak tersedia atau izin ditolak, tampil pesan jelas dan cadangan `<input type="file" accept="image/*" capture="environment">`.
-   - Validasi: pesan error di bawah kolom bermasalah. Setelah terkirim: pesan sukses dan penanda progres muncul.
-   - Saat pohon sedang dikerjakan: form diganti pesan "Laporan Anda sedang ditangani. Halaman ini akan kembali normal setelah perawatan selesai."
-6. Footer: "Dinas Lingkungan Hidup Kota Yogyakarta - Smart Environment Initiative".
-7. Tombol "Simulasi Scan QR": meminta kode pohon lalu membuka halaman yang sesuai.
+### 3.2 Halaman kawasan (`taman.html`)
+- Kartu hijau tua: nama kawasan (dari data), jumlah total pohon, dan jumlah yang sedang dikerjakan.
+- Kolom cari kode pohon (filter langsung). Pohon dalam dua bagian dari `lokasi_tipe`: "Di dalam taman (n)" dan "Di jalan sekitar taman (n)". Ketuk satu baris membuka `index.html?id=KODE`.
+- Teks bantuan: "QR di pohon rusak atau tidak terbaca? Pilih kode pohon dari daftar ini."
+- Penanda oval melayang berisi logo dan kolom cari yang sinkron dengan kolom cari utama.
 
-## 5. Halaman kawasan (taman.html)
+### 3.3 Cek Laporan (`cek.html`)
+- **Satu** kolom "Kode Laporan". Huruf kapital otomatis, tanda hubung dan spasi opsional, dan kode kecil juga diterima. Bila alamat memuat `#kode=...`, kolom terisi dan langsung dicek.
+- Hasil: deskripsi, penanda progres 5 bulatan, perkiraan selesai, catatan petugas, dan riwayat tahap bertanggal (WIB). Laporan tidak valid menampilkan alasan, dan laporan duplikat menampilkan keterangan digabung serta mengikuti progres laporan utama.
+- Pesan: kode tidak cocok, dan "terlalu banyak percobaan" saat terkunci 15 menit.
+- Foto laporan tidak ditampilkan di halaman ini. Kode tidak disimpan di penyimpanan browser maupun ditulis ke konsol.
 
-Dibuka saat warga scan QR papan informasi di taman (cadangan bila QR di batang pohon rusak).
-- Kartu hijau tua: "Kawasan [Nama Taman]", "Kawasan ini sudah menerapkan Smart City", jumlah total pohon dan yang sedang dikerjakan.
-- Kolom cari kode pohon (filter langsung).
-- Semua pohon tampil dalam dua bagian dari `lokasiTipe`: "Di dalam taman (n)" dan "Di jalan sekitar taman (n)". Ketuk satu baris membuka `index.html?id=<kode>`.
-- Teks bantuan: "QR di pohon rusak atau tidak terbaca? Pilih kode pohon dari daftar ini." Tombol Simulasi Scan QR tersedia.
+### 3.4 Login (`login.html`)
+Email (berlabel "Username") dan password dengan tombol mata, tanpa pendaftaran dan tanpa lupa sandi. Gagal login: "Username atau password salah." Dashboard hanya terbuka bila ada sesi, kalau tidak diarahkan ke login.
 
-## 6. Dashboard DLH (dashboard.html)
+### 3.5 Dashboard (`dashboard.html`)
+- **Sidebar:** satu oval tunggal berisi logo, tujuh menu, dan Keluar. Melebar sebagai lapisan di atas konten (hover, fokus keyboard, atau ketukan di layar sentuh) dan tidak menggeser isi halaman. Di HP hanya oval yang tampil.
+- **Top bar:** pencarian ID pohon, tanggal dan jam berjalan (WIB), dan chip petugas.
+- **Dashboard:** 4 kartu metrik beraksen ikon (Total Pohon, Kondisi Aman, Perlu Perhatian, Laporan Warga Baru), peta, dan panel Laporan Terbaru berbentuk notifikasi ringkas. Metrik dan panel hanya menghitung laporan Aktif.
+- **Peta:** Leaflet dan OpenStreetMap dengan koordinat nyata. Pin berwarna sesuai status, label ID tampil pada zoom besar, dan atribusi OpenStreetMap wajib tampil. Satu komponen peta dipakai bergantian antara Dashboard dan Data Pohon.
+- **Data Pohon:** peta dan tabel (cari, filter status dan lokasi). Tambah, Ubah, dan Hapus lewat panel samping; posisi dipilih dengan klik di peta; kode dibuat berurutan (`PH-YOG-nnn`). Hapus meminta konfirmasi dan memperingatkan jumlah laporan yang ikut terhapus.
+- **Jenis Pohon:** tabel jenis (nama, nama Latin, bentuk tajuk, jumlah pohon pemakai, foto) dengan tambah, ubah, hapus. Jenis yang masih dipakai tidak bisa dihapus. Form memuat ciri, kegunaan, perawatan, manfaat, bentuk tajuk, dan **foto jenis** (diperkecil otomatis, maks 800 px dan 400 KB, PNG/WebP/JPEG) beserta kolom kredit.
+- **Daftar Laporan Warga:** tab **Aktif** dan **Arsip**. Aksi: Tinjau Detail (foto lewat tautan sementara), Verifikasi, Tugaskan Tim, Mulai Pengerjaan (dengan sub-tahap), Tandai Selesai (catatan hasil wajib), Tandai Duplikat (laporan utama opsional), Tandai Tidak Valid (alasan wajib), serta catatan untuk pelapor dan perkiraan selesai. Tombol yang tidak sesuai tahap dinonaktifkan.
+- **Arsip:** laporan Selesai, Duplikat, atau Tidak Valid yang lebih tua dari 14 hari (`HARI_ARSIP`). Petugas dapat menghapus foto (`Hapus foto`), menghapus laporan (konfirmasi permanen), dan membersihkan foto yang lebih tua dari 30 hari (`HARI_FOTO`).
+- **Jadwal Pemeliharaan:** jadwal pemangkasan per pohon (Terlambat, Bulan ini, Mendatang, Belum dijadwalkan) dan catatan pekerjaan rutin (manual) yang tampil di Riwayat Pemeliharaan publik.
+- **Pengaturan:** belum dikerjakan (menu redup, "Segera hadir").
+- Data diperbarui otomatis tiap 30 detik hanya saat tab terlihat, tanpa menutup dialog atau mereset zoom peta.
 
-Sidebar: Dashboard, Data Pohon, Daftar Laporan Warga (lencana jumlah laporan baru), Jadwal Pemeliharaan, Pengaturan. Jadwal Pemeliharaan dan Pengaturan menampilkan "Segera hadir". Tombol "Reset data demo" ada di bawah sidebar.
+## 4. Model data (Supabase)
 
-Top bar: cari ID pohon (menyorot dan men-zoom pin), tanggal lengkap dengan jam berjalan tiap detik (WIB, 24 jam), foto profil bulat dan nama petugas dengan "Zone 1 - Malioboro/Gondomanan".
+| Tabel | Isi utama |
+|---|---|
+| `jenis_pohon` | nama, nama_latin, asal, ciri, kegunaan, perawatan, manfaat_lingkungan, bentuk_tajuk (bulat, kerucut, melebar, payung), foto_path, foto_kredit |
+| `pohon` | id `PH-YOG-nnn`, jenis_id, kawasan, lokasi_tipe (taman atau jalan), lat, lng, usia, resapan_tingkat dan resapan_liter, jadwal_pangkas, kesehatan (0-100), status (aman, perhatian, kritis, dikerjakan) |
+| `riwayat_pohon` | pohon_id, tanggal, keterangan, oleh, jenis_pekerjaan, sumber (laporan atau manual), laporan_id |
+| `laporan` | kode, sandi_hash, pohon_id, deskripsi (10-500), foto_path, tahap (1-5), sub_tahap, tim, catatan_pelapor, perkiraan_selesai, status (aktif, duplikat, tidak_valid), alasan_status, laporan_utama_id, catatan_hasil, foto_dihapus_pada |
+| `riwayat_laporan` | laporan_id, tahap, keterangan, waktu (jejak tahap per laporan) |
+| `percobaan_cek` | pembatas percobaan salah, hanya dipakai fungsi database |
 
-**Dashboard (halaman utama):** 4 kartu metrik dari data (Total Pohon, Kondisi Aman, Perlu Perhatian, Laporan Warga Baru); peta "Peta Lokasi Pohon - Kawasan [Nama Taman]"; panel "Laporan Terbaru" berbentuk notifikasi ringkas (3-5 laporan, titik penanda, cuplikan satu baris, "Anonim (x menit lalu)", tanpa tombol aksi) dengan tombol "Lihat semua laporan".
+Bucket Storage: `foto-laporan` (**privat**, maks 1 MB, JPEG) dan `foto-jenis` (**publik**, maks 400 KB, PNG/WebP/JPEG).
 
-**Peta:** gambar vektor SVG (bukan Leaflet). Pin berwarna sesuai status, klik pin membuka detail pohon. Zoom 1x-4x lewat tombol + dan -, tombol "Reset tampilan", roda mouse, geser (drag), dan pinch di layar sentuh. Ukuran pin konstan saat zoom, label ID muncul pada zoom 2x ke atas.
+## 5. Fungsi dan pemicu database
 
-**Data Pohon (menu sidebar):** satu halaman berisi peta (komponen peta yang sama, dipindahkan dari Dashboard) di atas dan tabel seluruh pohon di bawahnya.
-- Tabel: kode, nama, nama Latin, lokasi, status (pil berwarna), kesehatan, aksi Ubah dan Hapus. Ada kolom cari (kode/nama), filter status, filter lokasi, dan tombol "Tambah Pohon".
-- Klik baris menyorot dan men-zoom pin; klik pin menyorot barisnya.
-- Form Tambah/Ubah (panel di kanan, non-modal agar peta tetap bisa diklik): nama (wajib), nama Latin, usia, daya resapan air (tingkat + liter/hari), jadwal pemangkasan, kesehatan 0-100 (wajib), status, lokasi (`taman`/`jalan`). Posisi pin dipilih dengan klik pada peta. Kode dibuat otomatis berurutan dan tidak boleh kembar. Judul tetap di atas, isi bisa digulir, tombol Simpan/Batal selalu terlihat.
-- Hapus memakai konfirmasi dan peringatan bila pohon punya laporan (laporan ikut terhapus).
-- Setelah tambah, ubah, atau hapus: tabel, peta, metrik, dan `taman.html` langsung ikut berubah.
+| Nama | Fungsi |
+|---|---|
+| `buat_laporan(pohon_id, deskripsi, foto_path)` | Membuat laporan dan mengembalikan kode (sekali). Hanya hash sandi yang disimpan |
+| `cek_laporan_kode(kode_lengkap)` | Mengecek laporan dengan satu kode. Memakai `cek_laporan(kode, sandi)` yang membatasi percobaan salah |
+| `progres_pohon(pohon_id)` | Tahap berjalan untuk halaman pohon, tanpa isi laporan |
+| `status_form_lapor(pohon_id)` | Menentukan form lapor terbuka atau tidak (`sedang_ditangani`, `penuh`) |
+| `catat_perubahan_tahap` (pemicu) | Mencatat riwayat tahap dan status, memvalidasi laporan utama, mengubah status pohon, dan mengisi riwayat pohon saat selesai |
 
-**Daftar Laporan Warga:** daftar lengkap laporan dengan tombol aksi per laporan: Tinjau Detail (deskripsi lengkap dan foto), Verifikasi (1 ke 2), Tugaskan Tim Lapangan (2 ke 3, pilih tim), Mulai Pengerjaan dengan sub-tahap (3 ke 4), Tandai Selesai (4 ke 5). Tombol yang tidak sesuai tahap dinonaktifkan. Semua perubahan memperbarui metrik, peta, dan daftar tanpa memuat ulang halaman.
+Kode laporan: `LP-` + 6 karakter ID + `-` + 6 karakter sandi (huruf dan angka yang mudah dibaca, tanpa I, L, O, 0, 1).
 
-## 7. Desain
+## 6. Aturan bisnis
 
-- Gaya minimalis, bersih, kartu sudut membulat, jarak lega, seperti aplikasi layanan publik (bukan futuristik, tanpa gradasi mencolok).
-- Warna: hijau sage `#2D5A27`, hijau hutan gelap `#1B3B1A`, latar `#F8F9FA`, teks `#212529`. Dashboard: garis `#E5E7EB`, latar `#F3F4F6`.
-- Badge: hijau `#E3F1E0` (teks `#1B3B1A`), kuning `#FFF3D1` (teks `#7A4B00`), merah `#FDE8E6` (teks `#9B1C1C`), biru `#E1EDF8` (teks `#1F4E79`).
-- Font Plus Jakarta Sans (Google Fonts), fallback system-ui.
-- Halaman publik dan kawasan mobile-first (nyaman di 390 px). Dashboard responsif sampai tablet.
-- Aksesibel: kontras cukup, tombol minimal 44 px, label pada input, urutan Tab masuk akal.
+- **Tahap:** 1 Laporan diterima, 2 Diverifikasi, 3 Ditugaskan (pilih tim), 4 Dikerjakan (sub-tahap: survei, pengerjaan, pemeriksaan akhir), 5 Selesai.
+- Tahap 4: status pohon menjadi `dikerjakan`. Tahap 5: **catatan hasil wajib** (5-300 karakter), riwayat pohon (publik) bertambah dari catatan itu, dan status pohon kembali `aman`.
+- **Laporan pada pohon yang sama:** tahap 1 boleh sampai 3 laporan menunggu; tahap 2-4 form terkunci; selesai membuka form lagi. Maksimal 5 laporan per pohon per jam.
+- **Duplikat** dan **tidak valid** hanya untuk laporan yang belum diproses; keduanya tidak bisa dinaikkan tahapnya. Alasan wajib untuk tidak valid. Laporan duplikat mengikuti progres laporan utama di halaman cek.
+- **Kode salah lima kali** mengunci ID itu selama 15 menit.
+- **Arsip:** pemisahan tampilan berdasarkan waktu pembaruan terakhir, tidak mengubah data. Penghapusan laporan dan foto hanya dilakukan petugas dengan konfirmasi.
 
-## 8. Aturan kode
+## 7. Keamanan
+
+- Row Level Security aktif di semua tabel. Warga hanya membaca `jenis_pohon`, `pohon`, dan `riwayat_pohon`. Tabel `laporan`, `riwayat_laporan`, dan `percobaan_cek` tidak dapat diakses warga secara langsung.
+- Warga hanya berinteraksi dengan laporan lewat fungsi database. Foto laporan hanya dapat dibaca petugas.
+- Pendaftaran bebas Supabase Auth dimatikan, akun petugas dibuat manual, dan semua akun yang login dianggap petugas.
+- Hanya **publishable key** yang boleh ada di kode dan GitHub. **Secret key, `service_role`, dan password database tidak boleh** muncul di kode, GitHub, atau chat.
+- Sandi laporan tidak disimpan di browser, tidak masuk URL (kode memakai bagian `#`), dan tidak ditulis ke konsol.
+
+## 8. Desain dan aksesibilitas
+
+- Gaya minimalis seperti aplikasi layanan publik: kartu bersudut membulat, jarak lega, tanpa gradasi mencolok. Palet berpusat pada hijau sage; semua warna diatur lewat variabel di `:root` pada `css/style.css`.
+- Font bawaan Plus Jakarta Sans (diatur lewat variabel `--font`, fallback `system-ui`).
+- Halaman publik dan kawasan mobile-first (nyaman di 390 px). Dashboard responsif sampai tablet dan HP.
+- Skeleton loading dan animasi masuk halus; animasi dimatikan bila pengguna memilih "kurangi gerakan" (`prefers-reduced-motion`).
+- Tombol dan area ketuk minimal 44 px, input berlabel, dan elemen ikon memiliki `aria-label`.
+
+## 9. Aturan kode
 
 - Kode rapi, komentar singkat berbahasa Indonesia, fungsi kecil, tanpa duplikasi.
-- Tanpa library eksternal kecuali Google Fonts.
-- Tangani kondisi kosong dan error (kode pohon tidak ditemukan, `localStorage` kosong atau penuh).
-- Akses data hanya lewat `window.SIPohon` agar mudah diganti ke backend nanti.
+- Akses data hanya lewat `window.SIPohon`.
+- Tangani kondisi kosong, loading, dan error dengan pesan ramah (jaringan putus, kode tidak ditemukan, pesan error database).
+- Perubahan struktur database dilakukan lewat skrip di `database/`, bukan dari kode aplikasi.
 
-## 9. Selesai jika
+## 10. Kriteria selesai
 
-Alur ini berjalan tanpa error: warga lapor di `index.html` (teks + foto kamera), laporan muncul di dashboard, petugas verifikasi, tugaskan, dan kerjakan, penanda bulatan di halaman publik ikut berubah, petugas tandai selesai, halaman publik kembali normal dan riwayat bertambah. Tambah, ubah, dan hapus pohon di menu Data Pohon juga berjalan, dan "Reset data demo" mengembalikan 13 pohon awal.
+1. Warga membuka halaman pohon dari QR di HP mana pun, melapor dengan teks dan foto kamera, dan menerima Kode Laporan.
+2. Laporan muncul di dashboard petugas pada perangkat lain dalam sekitar 30 detik.
+3. Petugas login lalu memproses laporan dari Verifikasi sampai Selesai dengan catatan hasil.
+4. Penanda progres di halaman pohon dan halaman cek ikut berubah; setelah selesai halaman pohon kembali normal dan riwayat bertambah.
+5. Pelapor mengecek progres dengan satu kode.
+6. Tambah, ubah, dan hapus pohon dan jenis berjalan, dan peta menampilkan pin sesuai koordinat.
+7. QR pohon dan papan membuka halaman yang benar dari alamat situs online.
 
-## 10. Pengembangan lanjutan (belum dikerjakan)
+## 11. Pengembangan lanjutan
 
-- Backend dan database (misalnya Supabase atau Firebase) agar laporan dari perangkat warga muncul di dashboard petugas, termasuk penyimpanan foto di server.
-- Login petugas, pembatasan kiriman laporan (anti-spam), dan hosting HTTPS.
-- QR asli per pohon dan per papan taman (berisi alamat situs yang sudah online).
-- Peta sungguhan (Leaflet + OpenStreetMap), tampilan seluruh kota dengan pilihan kawasan.
-- Halaman Jadwal Pemeliharaan dan Pengaturan.
+- Menu Pengaturan (ubah sandi, daftar tim, batas arsip).
+- Daftar email petugas yang diizinkan, captcha, dan pembersihan foto otomatis lewat fungsi terjadwal.
+- Mode bingkai untuk foto jenis yang latarnya tidak dihapus.
+- Tampilan seluruh kota dengan pilihan kawasan.

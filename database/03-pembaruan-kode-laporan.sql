@@ -1,7 +1,7 @@
 -- =====================================================================
 -- PEMBARUAN 2: satu KODE LAPORAN untuk pelapor (bukan lagi ID + sandi terpisah)
 -- Contoh kode: LP-K7M2QR-9XRTBM  (6 karakter pertama = ID, 6 terakhir = sandi)
--- Cara pakai: JALANKAN SETELAH supabase-pembaruan-1.sql
+-- Cara pakai: JALANKAN SETELAH 02-pembaruan-alur-laporan.sql
 --   Supabase > SQL Editor > New query > tempel semua > Run
 -- Aman dijalankan ulang. Laporan lama tetap bisa dicek: kode lengkapnya
 -- adalah ID lama + sandi lama, contoh LP-ABC234-KMNPQRST.
